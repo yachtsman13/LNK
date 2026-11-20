@@ -4988,6 +4988,77 @@ wb.save(sys.argv[2])`, фк, фк.replace(/\.xlsx$/, "-правка.xlsx")], { e
       await m1.c.close();
     }
 
+    раздел("69. План на неделю: разделы бланка, мероприятия, номер пункта, сохранение");
+    {
+      const m = await место(b, "М1"); все.push(m.p); const q = m.p;
+      await q.evaluate(() => saveWS({ код: "М1", мастер: false, начальник: true }));
+      const р1 = await q.evaluate(() => {
+        switchView("week");
+        const т = document.getElementById("main");
+        return { вид: curView, меню: document.querySelector("#side .nav.on").dataset.view,
+          кнопка: [...т.querySelectorAll("button")].some(b => /План на неделю/.test(b.textContent)),
+          таблица: !!т.querySelector("table[data-список=week]"), пусто: /Планов пока нет/.test(т.textContent) };
+      });
+      да(р1.вид === "week" && р1.меню === "week" && р1.кнопка && р1.таблица && р1.пусто,
+        "раздел «План на неделю» открывается из меню: пустой список и кнопка «＋ План на неделю»", JSON.stringify(р1));
+      const р2 = await q.evaluate(() => {
+        [...document.querySelectorAll("#main button")].find(b => /План на неделю/.test(b.textContent)).click();
+        const [пн, пт] = границыНедели(сегодняМестн());
+        const о = { вид: curView, заголовок: document.querySelector("#main h2").textContent,
+          неделя: [_план.неделя_с, _план.неделя_по].join("|"), ждём: [пн, пт].join("|"),
+          разделы: (_план.разделы || []).map(р => р.наименование).join("|"),
+          образец: ПЛАН_РАЗДЕЛЫ_ОБРАЗЦА.join("|") };
+        document.querySelector('#main input[data-поле="подр"]').value = "Цех № 5";
+        [...document.querySelectorAll("#планРазд4 button")].find(b => /Мероприятие/.test(b.textContent)).click();
+        const что = document.querySelector('#планРазд4 input[data-поле="что"]');
+        что.value = "Проверить сроки поверки приборов"; что.dispatchEvent(new Event("input", { bubbles: true }));
+        const срок = document.querySelector('#планРазд4 input[data-поле="срок"]');
+        срок.value = _план.неделя_с; срок.dispatchEvent(new Event("change", { bubbles: true }));
+        о.номер = document.querySelector("#планРазд4 tbody tr td.num").textContent.trim();
+        о.мероприятий = планМероприятий(_план);
+        о.срок = ((_план.разделы[4] || {}).пункты || [{}])[0].срок || "";
+        return о;
+      });
+      да(р2.вид === "weekedit" && р2.заголовок === "Новый план на неделю",
+        "«＋ План на неделю» открывает форму нового плана", JSON.stringify([р2.вид, р2.заголовок]));
+      да(р2.неделя === р2.ждём && р2.разделы === р2.образец,
+        "неделя понедельник–пятница выставлена сама, разделы — семь из бланка заказчика, спортивный первым", р2.разделы);
+      да(р2.номер === "5.1" && р2.мероприятий === 1 && р2.срок === р2.неделя.split("|")[0],
+        "мероприятие в пятом разделе получает номер «5.1», срок пишется в модель", JSON.stringify([р2.номер, р2.срок]));
+      const р3 = await q.evaluate(() => {
+        const п = saveПланНедели();
+        const с = live(ПЛАН_НЕД)[0] || {};
+        return { есть: !!п, вид: curView, ид: с.id, подр: с.подр, статус: с.статус, разделы: (с.разделы || []).length,
+          мероприятий: планМероприятий(с), строк: document.querySelectorAll("table[data-список=week] tbody tr").length,
+          вСписке: /Цех № 5/.test(document.getElementById("main").textContent),
+          вКопии: (всеДанные().планы_недели || []).length, мимо: реестрыМимоКопии().length };
+      });
+      да(р3.есть && р3.вид === "week" && р3.строк === 1 && р3.вСписке,
+        "«✓ Сохранить» — план встаёт в список одной строкой, форма закрывается", JSON.stringify(р3));
+      да(р3.подр === "Цех № 5" && р3.статус === "черновик" && р3.разделы === 7 && р3.мероприятий === 1,
+        "сохранились подразделение, состояние «Черновик», все семь разделов и мероприятие", JSON.stringify(р3));
+      да(р3.вКопии === 1 && р3.мимо === 0, "план попал в резервную копию и обмен, мимо копии ничего",
+        JSON.stringify([р3.вКопии, р3.мимо]));
+      await перезагрузить(q);
+      const р4 = await q.evaluate(() => {
+        switchView("week");
+        const строки = [...document.querySelectorAll("table[data-список=week] tbody tr")].map(tr => tr.textContent.replace(/\s+/g, " ").trim());
+        открытьПланНедели(live(ПЛАН_НЕД)[0].id);
+        return { план: live(ПЛАН_НЕД).length, строки, вид: curView,
+          подр: document.querySelector('#main input[data-поле="подр"]').value,
+          номер: document.querySelector("#планРазд4 tbody tr td.num").textContent.trim(),
+          что: document.querySelector('#планРазд4 input[data-поле="что"]').value,
+          пустых: (_план.разделы || []).filter(р => !(р.пункты || []).length).length, мероприятий: планМероприятий(_план) };
+      });
+      да(р4.план === 1 && р4.строки.length === 1 && /Цех № 5/.test(р4.строки[0]) && /Черновик/.test(р4.строки[0]),
+        "после перезагрузки план на месте и виден в списке с подразделением и состоянием", JSON.stringify(р4.строки));
+      да(р4.вид === "weekedit" && р4.подр === "Цех № 5" && р4.что === "Проверить сроки поверки приборов" && р4.мероприятий === 1,
+        "план открывается из списка с тем же мероприятием и подразделением", JSON.stringify(р4));
+      да(р4.номер === "5.1" && р4.пустых === 6, "номер пункта «5.1» на месте, шесть пустых разделов сохранены",
+        JSON.stringify([р4.номер, р4.пустых]));
+      await m.c.close();
+    }
+
     раздел("Ошибки на страницах");
     все.forEach((x, i) => да(x.ошибки.length === 0, "страница " + (i + 1) + " без ошибок JavaScript", x.ошибки.join("; ")));
   }finally{ await b.close(); }

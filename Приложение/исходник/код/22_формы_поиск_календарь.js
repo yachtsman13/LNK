@@ -8,7 +8,7 @@
 // перерисовывают свой блок, не теряя полей. Выбор файла в «Обмене» —
 // тоже change, но импорт там происходит сразу, поэтому раздел в список
 // не входит: иначе после каждого импорта выскакивал бы ложный вопрос.
-const ВИДЫ_С_ФОРМОЙ=["edit","regedit","taskedit","noteedit","reqedit","lab","metod","planedit","partsedit","vibroizm","pgedit","prot"];
+const ВИДЫ_С_ФОРМОЙ=["edit","regedit","taskedit","noteedit","reqedit","lab","metod","planedit","partsedit","vibroizm","pgedit","prot","weekedit"];
 let _несохранено=false;
 function формаСохранена(){ _несохранено=false; }
 function уходСФормы(){
@@ -45,7 +45,7 @@ const НАЗАД_КУДА={journal:"к журналу",objects:"к объект�
   pg:"к планам-графикам",metod:"к методикам",vibro:"к карточкам вибрации",vibrocard:"к карточке вибрации",
   vibronorm:"к нормам вибрации",smk:"к документам СМ",ideas:"к предложениям",check:"в проверку данных",
   passport:"в паспорт",lab:"в карточку лаборатории",requests:"к заявкам",docs:"к актам",dash:"на пульт",edit:"к записи",
-  calendar:"в календарь",prep:"в подготовку работ"};
+  calendar:"в календарь",prep:"в подготовку работ",week:"к плану на неделю",weekedit:"к плану на неделю"};
 function подписьНазад(вид, своё){
   if(_возвратВПроверку && !своё) вид=typeof _возвратВПроверку==="string"?_возвратВПроверку:"check";
   return "← "+(НАЗАД_КУДА[вид]||"назад");
@@ -290,7 +290,7 @@ function инициализироватьКрестикиПоиска(){
 // Показывается в шапке рядом с кнопкой «Назад» на страницах с поиском.
 // Синхронизируется с локальным поиском страницы: ввод в верхнем поле
 // обновляет query и перерисовывает страницу; ввод в локальном — тоже.
-const ТОП_ПОИСК_ВИДЫ=["journal","objects","si","people","check","find","tasks","vibro","nd","premises","metod","pg","podr","contacts","ideas","requests","abs"];
+const ТОП_ПОИСК_ВИДЫ=["journal","objects","si","people","check","find","tasks","vibro","nd","premises","metod","pg","podr","contacts","ideas","requests","abs","week"];
 let _топПоиск="";
 function топПоискВвод(v){
   _топПоиск=v;
@@ -307,6 +307,7 @@ function топПоискВвод(v){
   else if(curView==="contacts"){ query=v; renderКонтакты(); }
   else if(curView==="ideas"){ query=v; renderПредложения(); }
   else if(curView==="requests"){ query=v; renderЗаявки(); }
+  else if(curView==="week"){ query=v; renderПланНедели(); }
   else if(curView==="check"){ query=v; renderCheck(); }
   else if(curView==="abs"){ query=v; renderОтсутствия(); }
 }
@@ -959,13 +960,13 @@ function switchView(v){
   curView=v; query=_навЗапрос!=null?_навЗапрос:""; _актИзЗаписи=null;
   document.querySelectorAll(".nav").forEach(n=>n.classList.toggle("on",n.dataset.view===v));
   скрытьТопПоиск();
-  ({dash:renderDash,find:renderНайти,journal:renderJournal,objects:renderObjects,si:renderSi,people:renderPeople,docs:renderDocs,exchange:renderExchange,plan:renderPlan,check:renderCheck,podr:renderPodr,nd:renderNd,premises:renderPremises,lab:renderLab,tasks:renderTasks,passport:renderПаспорт,metod:renderMetod,calendar:renderКалендарь,setup:renderМастер,siissue:renderВыдачаСИ,vibro:renderВибрация,vibronorm:renderНормыВибр,smk:renderСМК,ideas:renderПредложения,requests:renderЗаявки,reqedit:renderЗаявки,filesort:renderРаскладка,pg:renderПГ,pgedit:renderПГ,prot:()=>_прот?открытьПротокол(_прот.zid,_прот.м,_прот.ф):renderJournal(),
+  ({dash:renderDash,find:renderНайти,journal:renderJournal,objects:renderObjects,si:renderSi,people:renderPeople,docs:renderDocs,exchange:renderExchange,plan:renderPlan,check:renderCheck,podr:renderPodr,nd:renderNd,premises:renderPremises,lab:renderLab,tasks:renderTasks,passport:renderПаспорт,metod:renderMetod,calendar:renderКалендарь,setup:renderМастер,siissue:renderВыдачаСИ,vibro:renderВибрация,vibronorm:renderНормыВибр,smk:renderСМК,ideas:renderПредложения,requests:renderЗаявки,reqedit:renderЗаявки,filesort:renderРаскладка,pg:renderПГ,pgedit:renderПГ,week:renderПланНедели,weekedit:renderПланНедели,prot:()=>_прот?открытьПротокол(_прот.zid,_прот.м,_прот.ф):renderJournal(),
     vibrocard:()=>открытьКартуВибрации(_картаВибр),vibroizm:()=>открытьКартуВибрации(_картаВибр),
     vibroprint:()=>печатьКартВибрации(_печатьВибр),certsheet:renderЛистУдостоверений,guide:renderРуководство,labels:renderБирки,prep:renderПодготовка,contacts:renderКонтакты,absence:renderОтсутствия}[v]
     ||(()=>renderPlaceholder(v==="docs"?"Акты и протоколы":"ППР",
        v==="docs"?"Формирование документов по записям журнала — следующий шаг.":"Плановые и внеплановые работы — следующий шаг.")))();
   // Показать верхнее поле поиска для разделов, где он нужен.
-  const топНазвания={journal:"Поиск: объект, № акта, зав. №, метод…",objects:"Поиск: наименование, зав. №, тип…",si:"Поиск: наименование, тип, метод…",tasks:"Поиск по задаче или исполнителю…",vibro:"Поиск по номеру, наименованию, двигателю…",nd:"Поиск: номер, наименование…",premises:"Поиск по номеру, наименованию…",podr:"Поиск по названию…",contacts:"ФИО, телефон, подразделение…",ideas:"Поиск…",requests:"Номер, подразделение, объект…",pg:"Поиск по наименованию, методам…",find:"Заводской номер, фамилия, ГОСТ, № акта, объект…"};
+  const топНазвания={journal:"Поиск: объект, № акта, зав. №, метод…",objects:"Поиск: наименование, зав. №, тип…",si:"Поиск: наименование, тип, метод…",tasks:"Поиск по задаче или исполнителю…",vibro:"Поиск по номеру, наименованию, двигателю…",nd:"Поиск: номер, наименование…",premises:"Поиск по номеру, наименованию…",podr:"Поиск по названию…",contacts:"ФИО, телефон, подразделение…",ideas:"Поиск…",requests:"Номер, подразделение, объект…",pg:"Поиск по наименованию, методам…",week:"Поиск: мероприятие, ответственный, исполнитель…",find:"Заводской номер, фамилия, ГОСТ, № акта, объект…"};
   if(топНазвания[v]) показатьТопПоиск(v,топНазвания[v]);
   if(МЕНЮ_РОДИТЕЛЬ[v]) подсветитьМеню(v);
   _инфоЗакреп=null; инфоСкрыть(); справВИконки();

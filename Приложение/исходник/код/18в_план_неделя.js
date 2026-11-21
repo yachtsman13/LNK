@@ -401,7 +401,8 @@ function планПодзадачиСоздать(){
 // Ответственный — по старшинству и с учётом отсутствий на дату строки:
 // начальник, если он на месте; иначе заместитель; если отсутствуют оба —
 // тот, кто указан замещающим (ВРИО) в записи «Отсутствия». Замещающий
-// учитывается только на даты своего отсутствия и сам должен быть на месте.
+// учитывается только на даты своего отсутствия и сам должен быть на месте,
+// а если он назначен на часть срока («Замещает с / по»), — только в эти дни.
 // Нет и его — поле остаётся пустым: человека программа не выдумывает.
 function планРуководитель(роль){
   return live(P).find(сп=>праваСпец(сп)===роль) || null;
@@ -409,7 +410,9 @@ function планРуководитель(роль){
 function планЗамещающий(сп, дата){
   const отс=сп?отсутствиеНа(сп,дата):null;
   const к=(отс && отс.замещает)?найтиПоИд(live(P),отс.замещает):null;
-  return (к && !отсутствиеНа(к,дата))?к:null;
+  // Замещающий на часть срока действует только в своих датах: в остальные
+  // дни отсутствия он не ВРИО, и подставлять его нельзя.
+  return (к && !отсутствиеНа(к,дата) && замещаетНа(отс,дата))?к:null;
 }
 function планОтветственныйНа(iso){
   const дата=iso||сегодняМестн();
@@ -730,6 +733,56 @@ async function импортФормыПланаВыбран(input){
   catch(e){ alert("Не удалось прочитать файл: "+e.message); return; }
   импортФормыПланаПрименить(строки);
 }
+// Форма разделов в Word — тот же перечень, что и в Excel, но документом:
+// для просмотра, согласования и печати. Структура правится в Excel (там же
+// и загружается обратно), поэтому в Word только разделы и их порядок —
+// мероприятия, как и в Excel, не выгружаются и при загрузке не трогаются.
+function выгрузкаФормыПланаWord(){
+  if(!_план){ toast("Сначала откройте план"); return; }
+  планСобратьПоля();
+  const п=_план, подр=String(п.подр||"").trim();
+  const строки=(п.разделы||[]).map((р,i)=>[планРим(i+1), String(р.наименование||""),
+    String((р.пункты||[]).length)]);
+  const ширины=пШирины([900,10800,2303], 14003);
+  let тело="";
+  тело+=wP("ФОРМА ПЛАНА НА НЕДЕЛЮ",{jc:"center",жирный:true,отступ:false});
+  тело+=wP("структура разделов"+(подр?" — "+подр:""),{jc:"center",отступ:false});
+  тело+=wP(п.неделя_с?("Неделя "+неделяТекст(п)):"Неделя не задана",{jc:"center",отступ:false});
+  тело+=wP("",{отступ:false});
+  тело+=wP("Структура правится в Excel: «⇧ Выгрузить форму» → правка → «⇩ Загрузить форму». "+
+    "Здесь — для просмотра и печати. Мероприятия в форму не выгружаются и при загрузке не трогаются: "+
+    "они остаются у раздела с тем же названием.",{отступ:false,курсив:true,кегль:24});
+  тело+=wP("",{отступ:false});
+  тело+=wТаблШапкаШир(["№","Наименование раздела","Мероприятий в плане"],ширины,
+    строки.length?строки:[["","Разделов нет — «＋ Раздел» в программе",""]]);
+  тело+=wP("",{отступ:false});
+  тело+=wP("Разделов: "+(п.разделы||[]).length+", мероприятий: "+планМероприятий(п),{отступ:false});
+  const НС='xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" '+
+           'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';
+  const документ='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
+    '<w:document '+НС+'><w:body>'+тело+
+    '<w:sectPr><w:pgSz w:w="16838" w:h="11906" w:orient="landscape" w:code="9"/>'+
+    '<w:pgMar w:top="1134" w:right="1276" w:bottom="1134" w:left="1559" '+
+    'w:header="567" w:footer="0" w:gutter="0"/></w:sectPr></w:body></w:document>';
+  const R='http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+  const с=п.неделя_с||сегодняМестн(), по=п.неделя_по||с;
+  dlBlob("Форма плана на неделю "+с.slice(8,10)+"."+с.slice(5,7)+"-"+
+    по.slice(8,10)+"."+по.slice(5,7)+"."+по.slice(0,4)+".docx",
+    zipStore([
+      {имя:"[Content_Types].xml", данные:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
+        '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'+
+        '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'+
+        '<Default Extension="xml" ContentType="application/xml"/>'+
+        '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>'+
+        '</Types>'},
+      {имя:"_rels/.rels", данные:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
+        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+
+        '<Relationship Id="rId1" Type="'+R+'/officeDocument" Target="word/document.xml"/>'+
+        '</Relationships>'},
+      {имя:"word/document.xml", данные:документ}
+    ]));
+  toast("Форма разделов выгружена в Word: "+строки.length+" — структура правится в Excel");
+}
 
 // ── Список планов ───────────────────────────────────────────
 function рядыПланов(){
@@ -866,6 +919,7 @@ function renderФормаПлана(){
       <div class="formbtns" style="margin-top:6px">
         <span class="muted">Форма разделов (только названия и порядок, мероприятия не выгружаются):</span>
         <button class="btn small" type="button" onclick="выгрузкаФормыПлана()">⇧ Выгрузить форму</button>
+        <button class="btn small" type="button" onclick="выгрузкаФормыПланаWord()">⇩ Форма в Word</button>
         <button class="btn small" type="button" onclick="document.getElementById('imp_week').click()">⇩ Загрузить форму</button>
         <input type="file" id="imp_week" accept=".xlsx" style="display:none" onchange="импортФормыПланаВыбран(this)">
       </div>

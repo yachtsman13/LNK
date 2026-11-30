@@ -917,10 +917,13 @@ function wЯчейкаТабл(t, ш, шапка, центр, серый, span, 
     '<w:spacing w:after="0" w:line="'+строкаТабл()+'" w:lineRule="exact"/>'+
     '<w:jc w:val="'+(центр?"center":"left")+'"/>'+rPrТабл(шапка)+'</w:pPr>'+
     (x?wRunТабл(x,шапка):'')+'</w:p>').join('');
+  // Поля ячеек таблицы «Плана на неделю» — 0,05 см слева и справа
+  // (28 твипов, указание заказчика); остальные документы — как были.
+  const боко= _планКегль?28:80;
   return '<w:tc><w:tcPr><w:tcW w:w="'+ш+'" w:type="dxa"/>'+
     (span>1?'<w:gridSpan w:val="'+span+'"/>':'')+
     (шапка&&серый?'<w:shd w:val="clear" w:color="auto" w:fill="F0F0F0"/>':'')+
-    '<w:tcMar><w:left w:w="80" w:type="dxa"/><w:right w:w="80" w:type="dxa"/>'+
+    '<w:tcMar><w:left w:w="'+боко+'" w:type="dxa"/><w:right w:w="'+боко+'" w:type="dxa"/>'+
     '<w:top w:w="40" w:type="dxa"/><w:bottom w:w="40" w:type="dxa"/></w:tcMar>'+
     (центр?'<w:vAlign w:val="center"/>':'')+'</w:tcPr>'+абз+'</w:tc>';
 }

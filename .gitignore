@@ -8,5 +8,6 @@ __pycache__/
 
 # Служебные файлы рабочей копии: настройки помощника и скачанный Chromium.
 # К программе отношения не имеют, в репозиторий не идут.
-.codeassistant/
+.codeassistant/*
+!.codeassistant/mcp.json
 chromium

@@ -1,0 +1,24 @@
+# Единые правила оформления для всех, кто открывает проект.
+# Поддерживается расширением EditorConfig for VS Code и большинством редакторов.
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+# Хвостовые пробелы не удаляем автоматически: в шаблонных строках JS они
+# могут быть частью текста документа Word/Excel, а сборка идёт «как есть».
+trim_trailing_whitespace = false
+indent_style = space
+indent_size = 2
+
+[*.py]
+indent_size = 4
+
+[*.md]
+# В markdown два пробела в конце строки — это жёсткий перенос.
+trim_trailing_whitespace = false
+
+[*.{docx,xlsx,doc}]
+# Двоичные образцы документов не форматируются.
+insert_final_newline = false

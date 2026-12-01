@@ -63,9 +63,11 @@ function естьФормаПротокола(м){ return ПРОТ_МЕТОДЫ.
 
 // ── Сборка абзацев: Times New Roman 12 пт, одинарный интервал ──
 const ПРОТ_ФОНТ='<w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/>';
+// Правила набора — в типографике (01а_типографика.js): протокол получает
+// их независимо от того, обработал ли текст вызывающий код.
 function пРан(т, в){
   в=в||{}; const кегль=в.кегль||24;
-  return разбитьСтепени(String(т==null?"":т)).map(ч=>'<w:r><w:rPr>'+ПРОТ_ФОНТ+(в.ж?'<w:b/>':'')+(в.к?'<w:i/>':'')+
+  return разбитьСтепени(типографика(т)).map(ч=>'<w:r><w:rPr>'+ПРОТ_ФОНТ+(в.ж?'<w:b/>':'')+(в.к?'<w:i/>':'')+
     '<w:sz w:val="'+кегль+'"/><w:szCs w:val="'+кегль+'"/>'+(в.подсв?'<w:highlight w:val="yellow"/>':'')+(в.u?'<w:u w:val="single"/>':'')+
     (ч.степень?'<w:vertAlign w:val="superscript"/>':'')+'</w:rPr><w:t xml:space="preserve">'+XT(ч.т)+'</w:t></w:r>').join("");
 }

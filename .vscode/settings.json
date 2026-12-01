@@ -27,7 +27,7 @@
   },
 
   "python.defaultInterpreterPath": "/usr/local/python/current/bin/python3",
-  "python.analysis.diagnosticMode": "openFilesOnly",
+  "basedpyright.analysis.diagnosticMode": "openFilesOnly",
   "ruff.importStrategy": "fromEnvironment",
 
   "yaml.validate": true,

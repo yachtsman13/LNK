@@ -164,10 +164,15 @@
   table{border-collapse:collapse;width:100%;font-size:13px}
   th,td{padding:8px 12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
   /* Наименование мероприятия в плане на неделю: поле занимает всю ширину
-     колонки до «Ответственного» и растёт по высоте под текст. */
-  td.планчто textarea{display:block;width:100%;min-height:40px;padding:6px 8px;
-    border:1px solid var(--line);border-radius:var(--radius);font:inherit;font-size:13px;
-    line-height:1.35;color:var(--ink);background:var(--input-bg);resize:vertical;overflow:hidden}
+     колонки до «Ответственного» и растёт по высоте под текст. Строки плана
+     компактнее остальных таблиц, но поля остаются редактируемыми. */
+  table.плантабл td{padding:3px 6px;vertical-align:middle}
+  table.плантабл input,table.плантабл select{padding:3px 6px;font-size:12.5px;min-height:26px}
+  table.плантабл .btn.small{padding:2px 7px;font-size:11px}
+  tr.планстрока{cursor:pointer}
+  td.планчто textarea{display:block;width:100%;min-height:28px;padding:3px 6px;
+    border:1px solid var(--line);border-radius:var(--radius);font:inherit;font-size:12.5px;
+    line-height:1.25;color:var(--ink);background:var(--input-bg);resize:vertical;overflow:hidden}
   th{background:var(--head-bg);color:var(--muted);font-weight:600;position:sticky;top:0;z-index:1;
     font-size:11px;text-transform:uppercase;letter-spacing:.4px;white-space:nowrap}
   tbody tr{cursor:pointer}

@@ -5333,6 +5333,10 @@ wb.save(sys.argv[2])`, фк, фк.replace(/\.xlsx$/, "-правка.xlsx")], { e
       да(р20.дни === 5 && р20.люди >= 3 && р20.безИсп >= 1 && р20.панель && /Покрытие/.test(р20.заголовок),
         "«Покрытие» показывает сотрудников по дням и мероприятия без исполнителя", JSON.stringify(р20));
       await q.evaluate(() => closeDrawer());
+      // Разделы запоминаем ДО выгрузки: следующие проверки меняют форму
+      // плана (загрузка формы разделов), и текущий список уже другой.
+      const ожидРаздПлан = await q.evaluate(() => (_план.разделы || []).map((р, i) =>
+        планРим(i + 1) + ". " + String(р.наименование || "").trim()));
       await q.evaluate(() => exportПланНеделиWord());
       const [фПлан] = await собратьФайлы(q);
       const прПлан = spawnSync("python3", [path.join(КОРЕНЬ, "scripts", "проверка_docx.py"), фПлан], { encoding: "utf8" });
@@ -5561,6 +5565,145 @@ wb.save(sys.argv[2])`, фк, фк.replace(/\.xlsx$/, "-правка.xlsx")], { e
       });
       да(р33.выбр.length === 1 && р33.выбр[0] === р32.первый && р33.всего >= 2,
         "выбор разделов покрытия сохраняется после перезагрузки", JSON.stringify(р33));
+      // Вёрстка Word-плана: поля страницы, шапка, римские номера всех
+      // разделов, жирный заголовок, cantSplit, блоки подписей.
+      const разборПлан = spawnSync("python3", ["-c",
+        "import zipfile,sys,re,json\n" +
+        "x=zipfile.ZipFile(sys.argv[1]).read('word/document.xml').decode('utf-8')\n" +
+        "m=re.search(r'<w:pgMar ([^/]+)/>',x)\n" +
+        "pg=dict(re.findall(r'w:(\\w+)=\"([^\"]+)\"',m.group(1))) if m else {}\n" +
+        "t=' '.join(re.findall(r'<w:t[^>]*>(.*?)</w:t>',x,re.S)).replace('\\xa0',' ')\n" +
+        "def bold(s):\n" +
+        "    i=x.find(s)\n" +
+        "    if i<0: return False\n" +
+        "    p=x.rfind('<w:p>',0,i)\n" +
+        "    return '<w:b/>' in x[p:i]\n" +
+        "rows=len(re.findall(r'<w:tr\\b',x)); cant=len(re.findall(r'<w:cantSplit/>',x))\n" +
+        "print(json.dumps({'pg':pg,\n" +
+        " 'headers':all(h in t for h in ['№ п/п','Наименование мероприятий','Ответственный','Исполнитель','Срок исполнения мероприятий','Отметка о выполнении']),\n" +
+        " 'no_old':'№п/п' not in t,\n" +
+        " 'titles':all(bold(s) for s in ['ПЛАН','мероприятий','на период']),\n" +
+        " 'rows':rows,'cant':cant,\n" +
+        " 'right':len(re.findall(r'<w:jc w:val=\"right\"/>',x)),\n" +
+        " 'before':len(re.findall(r'w:before=\"120\"',x)),\n" +
+        " 'tabs':len(re.findall(r'<w:tab ',x)),\n" +
+        " 'center':len(re.findall(r'<w:jc w:val=\"center\"/>',x)),\n" +
+        " 'vcenter':len(re.findall(r'<w:vAlign w:val=\"center\"/>',x)),\n" +
+        " 'sections':[s for s in json.loads(sys.argv[2]) if s not in t]}))",
+        фПлан, JSON.stringify(ожидРаздПлан)], { encoding: "utf8" });
+      const вПлан = JSON.parse(разборПлан.stdout || "{}");
+      да(вПлан.pg && вПлан.pg.top === "1417" && вПлан.pg.right === "1276" &&
+        вПлан.pg.bottom === "1134" && вПлан.pg.left === "1559",
+        "Word: поля страницы плана 2,5 / 2 / 2,75 / 2,25 см", JSON.stringify(вПлан.pg));
+      да(вПлан.headers && вПлан.no_old && вПлан.titles,
+        "Word: шапка «№ п/п», все три строки заголовка жирные, старого «№п/п» нет",
+        JSON.stringify([вПлан.headers, вПлан.no_old, вПлан.titles]));
+      да((вПлан.sections || []).length === 0,
+        "Word: все разделы плана напечатаны с римскими номерами, даже пустые",
+        JSON.stringify(вПлан.sections));
+      да(вПлан.cant >= вПлан.rows && вПлан.rows > 0,
+        "Word: у всех строк таблицы плана стоит cantSplit", JSON.stringify([вПлан.cant, вПлан.rows]));
+      // Шапка Word-плана: кегль подобран так, чтобы каждый заголовок столбца
+      // помещался в одну строку; сумма ширин равна ширине текста листа.
+      const рШапка = await q.evaluate(() => {
+        const шапка = ["№ п/п", "Наименование мероприятий", "Ответственный", "Исполнитель",
+          "Срок исполнения мероприятий", "Отметка о выполнении"];
+        const р = планШириныШапки(шапка);
+        const было = _планКегль;
+        _планКегль = р.кегль;
+        const нужды = шапка.map(т => Math.ceil(твипыТабл(т, true)));
+        _планКегль = было;
+        return { кегль: р.кегль, ширины: р.ширины, нужды, сумма: р.ширины.reduce((a, b) => a + b, 0) };
+      });
+      да(рШапка.сумма === 14003 && рШапка.ширины.every((ш, i) => ш >= рШапка.нужды[i]) &&
+        рШапка.кегль <= 28 && рШапка.кегль >= 18,
+        "шапка плана: кегль подобран так, что каждый заголовок столбца помещается в одну строку",
+        JSON.stringify(рШапка));
+      да(вПлан.right > 0 && вПлан.before > 0 && вПлан.tabs > 0 &&
+        вПлан.center > 0 && вПлан.vcenter > 0,
+        "Word: блоки подписей — справа по полю, интервал 6 пт, табуляции, центр и середина",
+        JSON.stringify([вПлан.right, вПлан.before, вПлан.tabs, вПлан.center, вПлан.vcenter]));
+      // Недельный повтор: понедельник — первый рабочий день, пятница —
+      // последний (с рабочей субботой), вторник–четверг при празднике назад.
+      const р34 = await q.evaluate(() => {
+        const было = ХР.getItem("lnk_lab");
+        const лаб = getЛаб();
+        const праздники = JSON.parse(JSON.stringify(лаб.праздники || []));
+        const доб = (дата, вид) => {
+          лаб.праздники = (лаб.праздники || []).filter(x => x.дата !== дата);
+          лаб.праздники.push({ дата, вид });
+        };
+        const нед = "2026-11-02";
+        доб("2026-11-04", "нерабочий");                 // среда — праздник
+        ХР.setItem("lnk_lab", JSON.stringify(лаб));
+        const пн = датаПоДнюНедели(нед, 1);
+        const ср = датаПоДнюНедели(нед, 3);
+        const пт = датаПоДнюНедели(нед, 5);
+        доб("2026-11-06", "нерабочий");                 // пятница — праздник
+        доб("2026-11-07", "рабочий");                   // суббота — рабочая
+        ХР.setItem("lnk_lab", JSON.stringify(лаб));
+        const птСуб = датаПоДнюНедели(нед, 5);
+        лаб.праздники = праздники;
+        if (было == null) ХР.setItem("lnk_lab", ""); else ХР.setItem("lnk_lab", было);
+        const месяц = следующийСрокОт("2026-11-04", { повтор: "месяц" });
+        return { пн, ср, пт, птСуб, месяц };
+      });
+      да(р34.пн === "2026-11-02" && р34.ср === "2026-11-03" && р34.пт === "2026-11-06",
+        "недельный повтор: понедельник — первый рабочий день, среда при празднике — вторник, пятница — пятница",
+        JSON.stringify(р34));
+      да(р34.птСуб === "2026-11-07" && р34.месяц === "2026-12-04",
+        "недельный повтор: рабочая суббота забирает пятницу, месячный повтор не меняется",
+        JSON.stringify([р34.птСуб, р34.месяц]));
+      // В форме задачи при повторе «каждую неделю» поле «Срок» само
+      // становится выбором дня недели: понедельник … пятница.
+      const р34б = await q.evaluate(() => {
+        editTask(null, { что: "Проверка повтора" });
+        const повтор = document.getElementById("t_повтор");
+        повтор.value = "неделя";
+        повторЗадачиИзменить("неделя");
+        const д = document.getElementById("t_день_недели");
+        const с = document.getElementById("t_срок");
+        const дни = д ? [...д.options].map(o => o.textContent.trim()) : [];
+        return { вид: curView, срок: с ? с.style.display : "", день: д ? д.style.display : "", дни };
+      });
+      да(р34б.вид === "taskedit" && р34б.срок === "none" && р34б.день === "" &&
+        JSON.stringify(р34б.дни) === JSON.stringify(["понедельник", "вторник", "среда", "четверг", "пятница"]),
+        "еженедельный повтор: поле «Срок» показывает выбор понедельник–пятница",
+        JSON.stringify(р34б));
+      await q.evaluate(() => switchView("tasks"));
+      // Строки плана: компактная таблица, клик по строке открывает панель,
+      // клик по полю — нет; в панели есть кнопка задачи в этот раздел.
+      const р35 = await q.evaluate(() => {
+        switchView("week"); открытьПланНедели(live(ПЛАН_НЕД)[0].id);
+        const табл = document.querySelector("#main table.плантабл");
+        const строка = document.querySelector("#main tr.планстрока");
+        const поле = строка && строка.querySelector("input,textarea,select");
+        if (поле) поле.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+        const послеПоля = document.getElementById("drawer").classList.contains("show");
+        if (строка) строка.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+        const открыт = document.getElementById("drawer").classList.contains("show");
+        const заголовок = document.getElementById("dTitle").textContent;
+        const кнопка = [...document.querySelectorAll("#dBody button")]
+          .some(b => /Задачу в этот раздел/.test(b.textContent));
+        closeDrawer();
+        return { табл: !!табл, строка: !!строка, послеПоля, открыт, заголовок, кнопка };
+      });
+      да(р35.табл && р35.строка && !р35.послеПоля && р35.открыт && /Раздел/.test(р35.заголовок) && р35.кнопка,
+        "строки плана компактные и кликабельные: клик по полю правит, по строке открывает панель раздела",
+        JSON.stringify(р35));
+      // Кнопка панели открывает задачу с уже выбранным разделом.
+      const р36 = await q.evaluate(() => {
+        switchView("week"); открытьПланНедели(live(ПЛАН_НЕД)[0].id);
+        const ожид = (_план.разделы[0] || {}).ид || "";
+        планРазделВыборОткрыть(0);
+        планЗадачаВРаздел();
+        const сел = document.getElementById("t_раздел_плана");
+        return { вид: curView, значение: сел ? сел.value : "", ожид,
+          что: !!document.getElementById("t_что") };
+      });
+      да(р36.вид === "taskedit" && р36.что && р36.значение === р36.ожид,
+        "«Задачу в этот раздел» открывает задачу с предвыбранным разделом плана",
+        JSON.stringify(р36));
       await m.c.close();
     }
 

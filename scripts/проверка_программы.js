@@ -92,7 +92,7 @@
 //   PW_PATH — модуль playwright (по умолчанию $(npm root -g)/playwright);
 //   CHROME  — Chromium (по умолчанию /opt/pw-browsers/chromium).
 "use strict";
-const path = require("path"), fs = require("fs"), os = require("os");
+const path = require("path"), fs = require("fs"), os = require("os"), crypto = require("crypto");
 const { execSync, spawnSync } = require("child_process");
 
 const КОРЕНЬ = path.resolve(__dirname, "..");
@@ -120,6 +120,52 @@ function раздел(имя){ итоги.push("\n" + имя); console.log("…"
 function да(усл, что, подробно){
   итоги.push((усл ? "  ✓ " : "  ✗ ") + что + (!усл && подробно != null ? " — " + подробно : ""));
   if(!усл) провалов++;
+}
+
+// Сборка обязана быть свежей и соответствовать исходникам. Иначе проверка
+// прогоняет старый ЛНК.html, и «ВСЁ ПРОШЛО» ничего не значит.
+function проверитьСборку(){
+  const сборка = path.join(КОРЕНЬ, "Приложение", "ЛНК.html");
+  const файлХэша = сборка + ".sha256";
+  const данные = path.join(КОРЕНЬ, "Приложение", "данные.json");
+  if(!fs.existsSync(сборка)){
+    да(false, "сборка ЛНК.html есть", "нет файла — python3 scripts/build_app.py");
+    return;
+  }
+  const буфер = fs.readFileSync(сборка);
+  const фактический = crypto.createHash("sha256").update(буфер).digest("hex");
+  const записан = fs.existsSync(файлХэша) ? fs.readFileSync(файлХэша, "utf8").trim() : "";
+  да(записан === фактический, "ЛНК.html.sha256 совпадает со сборкой",
+    записан ? "в файле " + записан.slice(0, 12) + "…, у сборки " + фактический.slice(0, 12) + "…"
+            : "нет файла ЛНК.html.sha256");
+
+  // Самый новый исходник: части, стили, страницы и вшитые данные.
+  const источники = [];
+  const обойти = (каталог) => {
+    for(const имя of fs.readdirSync(каталог)){
+      const п = path.join(каталог, имя);
+      if(fs.statSync(п).isDirectory()) обойти(п); else источники.push(п);
+    }
+  };
+  обойти(path.join(КОРЕНЬ, "Приложение", "исходник"));
+  for(const имя of ["данные.json", "ппр.json", "планы.json"]){
+    const п = path.join(КОРЕНЬ, "Приложение", имя);
+    if(fs.existsSync(п)) источники.push(п);
+  }
+  let новый = { п: "", mtimeMs: 0 };
+  for(const п of источники){
+    const mtimeMs = fs.statSync(п).mtimeMs;
+    if(mtimeMs > новый.mtimeMs) новый = { п, mtimeMs };
+  }
+  да(fs.statSync(сборка).mtimeMs >= новый.mtimeMs, "сборка не старше исходников",
+    "старше файла " + path.relative(КОРЕНЬ, новый.п) + " — пересоберите: python3 scripts/build_app.py");
+
+  // Версия в сборке и в данные.json — одна и та же.
+  const версияИз = (s) => (String(s).match(/"версия"\s*:\s*"([^"]+)"/) || [])[1] || "";
+  const вДанных = fs.existsSync(данные) ? версияИз(fs.readFileSync(данные, "utf8")) : "";
+  const вСборке = версияИз(буфер.toString("utf8"));
+  да(!!вДанных && вДанных === вСборке, "версия в сборке совпадает с данные.json",
+    "в данные.json «" + вДанных + "», в сборке «" + вСборке + "»");
 }
 
 // Открыть программу и дождаться конца загрузки. Выгрузки через dlBlob
@@ -189,6 +235,8 @@ async function подать(p, вызов, путь){
 }
 
 async function главное(){
+  раздел("Сборка");
+  проверитьСборку();
   const b = await playwright().chromium.launch({ executablePath: CHROME });
   const все = [];
   try{

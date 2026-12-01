@@ -1,0 +1,75 @@
+{
+    "mcpServers": {
+        "sourcecraft": {
+            "type": "streamable-http",
+            "url": "https://api.sourcecraft.tech/mcp",
+            "disabled": false,
+            "headers": {},
+            "disabledTools": [],
+            "timeout": 60,
+            "alwaysAllow": [],
+            "enabledTools": [
+                "ListIssuesAssignedToAuthenticatedUser",
+                "ListRepositoryIssues",
+                "CreateIssue",
+                "GetIssue",
+                "DeleteIssue",
+                "UpdateIssue",
+                "CreateIssueComment",
+                "GetIssueComment",
+                "DeleteIssueComment",
+                "UpdateIssueComment",
+                "CreateLabel",
+                "DeleteLabel",
+                "GetLabels",
+                "RemoveLabels",
+                "AddLinkedPRs",
+                "GetLinkedPRs",
+                "RemoveLinkedPRs",
+                "ListMyPullRequests",
+                "ListRepositoryPullRequests",
+                "CreatePullRequest",
+                "GetPullRequest",
+                "UpdatePullRequest",
+                "DiscardPullRequest",
+                "PublishPullRequest",
+                "SetDecision",
+                "MergePullRequest",
+                "GetMergeChecks",
+                "ListPullRequestComments",
+                "ListPullRequestFiles",
+                "CreatePullRequestComment",
+                "GetPullRequestComment",
+                "DeletePullRequestComment",
+                "UpdatePullRequestComment",
+                "RunWorkflows",
+                "ListRuns",
+                "GetRun",
+                "GetWorkflow",
+                "GetCubeArtifacts",
+                "GetCubeLogs"
+            ]
+        },
+        "playwright": {
+            "type": "stdio",
+            "command": "npx",
+            "args": [
+                "-y",
+                "@playwright/mcp@latest",
+                "--headless",
+                "--browser",
+                "chromium",
+                "--executable-path",
+                "/opt/pw-browsers/chromium",
+                "--allow-unrestricted-file-access",
+                "--no-sandbox"
+            ],
+            "disabled": false,
+            "env": {
+                "PLAYWRIGHT_BROWSERS_PATH": "/opt/pw-browsers"
+            },
+            "timeout": 120,
+            "alwaysAllow": []
+        }
+    }
+}

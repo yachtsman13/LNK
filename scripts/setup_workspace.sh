@@ -104,7 +104,7 @@ install_chromium() {
 # Python-пакеты: единственный источник версий — requirements.txt.
 install_python_deps() {
   log "5/6 Python-пакеты из requirements.txt"
-  if python3 -c "import openpyxl, docx, fitz" >/dev/null 2>&1; then
+  if python3 -c "import openpyxl, docx, pymupdf" >/dev/null 2>&1; then
     ok "openpyxl, python-docx, pymupdf"
     return 0
   fi
@@ -133,7 +133,7 @@ verify() {
   else
     fail "Chromium недоступен: ${CHROME_LINK}"
   fi
-  if python3 -c "import openpyxl, docx, fitz" >/dev/null 2>&1; then
+  if python3 -c "import openpyxl, docx, pymupdf" >/dev/null 2>&1; then
     ok "Python-пакеты"
   else
     fail "Python-пакеты не импортируются"

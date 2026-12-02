@@ -131,6 +131,14 @@ function getWS(){
 function saveWS(o){
   try{ ХР.setItem("lnk_ws", JSON.stringify(o)); }catch(e){}
   const el=document.getElementById("wsName"); if(el) el.textContent=o.код;
+  // Ключ подписи создаётся при запуске, когда код места мог быть ещё не
+  // сохранён. После выбора кода привязываем свой ключ к этому месту, чтобы
+  // в списке доверенных он не висел с пустым местом.
+  if(o && o.код && typeof ключПакетов==="function"){
+    Promise.resolve().then(ключПакетов).then(к=>{
+      if(к && к.ид) запомнитьДоверенныйКлюч(к.ид,к.jwk,o.код);
+    }).catch(()=>{});
+  }
 }
 function newId(pfx){
   return (pfx||"З") + "-" + getWS().код + "-" + Date.now().toString(36).toUpperCase()

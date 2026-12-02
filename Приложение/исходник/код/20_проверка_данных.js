@@ -1005,6 +1005,7 @@ function задачаПоКарточке(kind,id){
   const arr=REGS[kind].arr(), r=arr.find(x=>String(x.id)===String(id)); if(!r) return;
   closeDrawer();
   if(kind==="obj") editTask(null,{что:"", подробно:"", объект:строкаОбъектаСпр(r)});
+  else if(kind==="ppl") editTask(null,{что:"", подробно:"Специалист: "+[r.фио||r.вдок,r.должность].filter(Boolean).join(", ")});
   else editTask(null,{что:"", подробно:"Прибор: "+имяПрибораДок(r)+
     [["зав. № ",r.зав],["инв. № ",r.инв],["карточка учёта № ",r.карточка]]
       .filter(п=>String(п[1]||"").trim()).map(п=>", "+п[0]+String(п[1]).trim()).join("")});

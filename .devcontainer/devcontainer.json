@@ -1,35 +1,9 @@
 {
-  "name": "ЛНК: проверки (Node.js, Python, Chromium)",
+  "name": "ЛНК: рабочее пространство",
   "image": "mcr.microsoft.com/devcontainers/javascript-node:22",
-  "features": {
-    "ghcr.io/devcontainers/features/python:1": { "version": "3.12" }
-  },
   "remoteUser": "node",
   "containerEnv": {
     "PLAYWRIGHT_BROWSERS_PATH": "/opt/pw-browsers",
     "CHROME": "/opt/pw-browsers/chromium"
-  },
-  "postCreateCommand": "bash scripts/setup_workspace.sh || echo '[setup] подготовка окружения завершилась с ошибками — запустите вручную: bash scripts/setup_workspace.sh'",
-  "customizations": {
-    "vscode": {
-      "extensions": [
-        "EditorConfig.EditorConfig",
-        "ms-python.python",
-        "detachhead.basedpyright",
-        "charliermarsh.ruff",
-        "redhat.vscode-yaml",
-        "eamodio.gitlens",
-        "ms-playwright.playwright",
-        "cweijan.vscode-office",
-        "mathematic.vscode-pdf",
-        "streetsidesoftware.code-spell-checker",
-        "streetsidesoftware.code-spell-checker-russian",
-        "usernamehw.errorlens",
-        "Gruntfuggly.todo-tree",
-        "bierner.markdown-mermaid",
-        "DavidAnson.vscode-markdownlint",
-        "MS-CEINTL.vscode-language-pack-ru"
-      ]
-    }
   }
 }

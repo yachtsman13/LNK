@@ -1910,10 +1910,17 @@ wb.save(sys.argv[2])`, фж, правл], { encoding: "utf-8" });
       // (так браузер пишет строку, растянутую по ширине), — нет.
       const синт = path.join(ВЫХОД, "visyachie.pdf");
       const мк = spawnSync("python3", ["-I", "-c", `
-import pymupdf, sys
+import pymupdf, sys, os
 d = pymupdf.open(); p = d.new_page()
-f = "/usr/share/fonts/truetype/liberation/LiberationSerif-Regular.ttf"
-p.insert_font(fontname="L", fontfile=f)
+# Шрифт ищем и в системе, и в пользовательском каталоге (без root),
+# иначе берём встроенный Times: проверка не должна зависеть от машины.
+кандидаты = ["/usr/share/fonts/truetype/liberation/LiberationSerif-Regular.ttf",
+  os.path.expanduser("~/.local/share/fonts/LiberationSerif-Regular.ttf")]
+файл = next((x for x in кандидаты if os.path.exists(x)), "")
+if файл:
+    p.insert_font(fontname="L", fontfile=файл)
+else:
+    p.insert_font(fontname="L", fontbuffer=pymupdf.Font("tiro").buffer)
 p.insert_text((72, 100), "работы проведены в", fontname="L", fontsize=12)
 p.insert_text((72, 116), "цехе номер пять", fontname="L", fontsize=12)
 x = 72

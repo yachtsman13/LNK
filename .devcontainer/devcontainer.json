@@ -9,7 +9,7 @@
     "PLAYWRIGHT_BROWSERS_PATH": "/opt/pw-browsers",
     "CHROME": "/opt/pw-browsers/chromium"
   },
-  "postCreateCommand": "bash scripts/setup_workspace.sh",
+  "postCreateCommand": "bash scripts/setup_workspace.sh || echo '[setup] подготовка окружения завершилась с ошибками — запустите вручную: bash scripts/setup_workspace.sh'",
   "customizations": {
     "vscode": {
       "extensions": [

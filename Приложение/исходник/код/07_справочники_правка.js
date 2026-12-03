@@ -1313,7 +1313,7 @@ function строкиПланаОбучения(){
       ${обучениеПодсказки(п)}
       <div class="wide" style="flex-basis:100%;margin:2px 0 8px 4px">
         <span class="muted" style="font-size:12px">Комплект документов:</span>
-        ${["Заявка на обучение","Договор","Счёт","Программа обучения","Копии документов","Приказ","Удостоверение"].map(к=>
+        ${ОБУЧ_ПУНКТЫ.map(к=>
           `<label class="muted" style="font-size:12px;margin-right:10px;white-space:nowrap"><input type="checkbox"
             ${(п.чек_лист&&п.чек_лист[к])?"checked":""}
             onchange="_планОбучения[${i}].чек_лист=Object.assign({},_планОбучения[${i}].чек_лист||{}); _планОбучения[${i}].чек_лист['${esc(к)}']=this.checked"> ${esc(к)}</label>`).join("")}

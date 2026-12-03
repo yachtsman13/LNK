@@ -89,7 +89,7 @@ function слитьПольз(вход_){
 }
 function праваСпец(сп){
   const п=String(сп&&сп.права||"").trim(); if(ПРАВА.indexOf(п)>=0) return п;
-  const д=String(сп&&сп.должность||"").trim().toLowerCase().replace(/\s+/g," ");
+  const д=String(сп&&(сп.должность_док_лнк||сп.должность)||"").trim().toLowerCase().replace(/\s+/g," ");
   if(д==="начальник лнк") return "Начальник";
   if(д==="заместитель начальника лнк") return "Заместитель";
   return "Специалист";

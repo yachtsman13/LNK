@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-/* Целевые проверки подписи пакетов и входа 4.01. Запуск: node scripts/check_app_security.js */
+/* Целевые проверки подписи пакетов и входа (с 4.01).
+   Запуск: node scripts/check_app_security.js [--html] — с --html ещё и готовый ЛНК.html */
 "use strict";
 const fs=require("fs"), path=require("path"), vm=require("vm"), assert=require("assert");
 const {webcrypto}=require("crypto");
@@ -16,7 +17,7 @@ function контекст(доп={}){
   const c=Object.assign({console,crypto:webcrypto,TextEncoder,TextDecoder,Uint8Array,ArrayBuffer,
     btoa:s=>Buffer.from(s,"binary").toString("base64"),atob:s=>Buffer.from(s,"base64").toString("binary"),
     setTimeout,clearTimeout,setInterval:()=>0,clearInterval(){},URL,Blob:class Blob{constructor(parts){this.parts=parts;}},
-    ХР:хранилище(),getWS:()=>({код:"М1"}),curView:"",renderExchange(){},renderLab(){},
+    ХР:хранилище(),getWS:()=>({код:"М1"}),кодСохранён:()=>true,Вход:{можноУправлять:()=>true},curView:"",renderExchange(){},renderLab(){},
     входВкл:()=>false,яНачальник:()=>true,confirm:()=>true,prompt:()=>"",alert(){},toast(){},
     esc:s=>String(s==null?"":s),dl(){},DB:{версия:"4.03"},P:[],live:a=>a,найтиПоИд:(a,id)=>a.find(x=>String(x.id)===String(id)),
     ПРАВА_ПО_УМОЛЧАНИЮ:()=>({}),ктоЯ:()=>"",переполнение:e=>{throw e;},фамилияИО:()=>"",ru:s=>s,
@@ -58,6 +59,9 @@ async function подписьТест(){
   const п3=await вызвать(c3,"подписатьПакет(__args[0])",{тип:"обмен ЛНК",место:"М2",записи:[]});
   const пр3=await вызвать(c,"проверитьПодписьПакета(__args[0])",п3);
   ок(пр3.смена,"новый ключ того же места распознаётся как смена");
+  c.Вход.можноУправлять=()=>false; c.prompt=()=>"СМЕНИТЬ";
+  ок(!await вызвать(c,"подтвердитьДовериеПакета(__args[0],__args[1],'обмен')",п3,пр3),"смену ключа не может подтвердить обычный специалист");
+  c.Вход.можноУправлять=()=>true;
   c.prompt=()=>"нет";
   ок(!await вызвать(c,"подтвердитьДовериеПакета(__args[0],__args[1],'обмен')",п3,пр3),"смена ключа без слова СМЕНИТЬ отклоняется");
   c.prompt=()=>"СМЕНИТЬ";
@@ -78,7 +82,7 @@ async function подписьТест(){
 async function входТест(){
   const люди=[{id:"1",фио:"Начальник",права:"Начальник"},{id:"2",фио:"Специалист",права:"Специалист"}];
   const c=контекст({P:люди,live:a=>a,входВкл:()=>false}); выполнить(c,"23в_вход.js");
-  ок(await вызвать(c,"ошибкаПароля('короткий')"),"короткий пароль отклоняется");
+  ок(await вызвать(c,"ошибкаПароля('абв')"),"пароль короче 4 знаков отклоняется");
   ок(await вызвать(c,"ошибкаПароля('аааааааааааа')"),"повтор одного знака отклоняется");
   ок(await вызвать(c,"ошибкаПароля('123456789012')"),"предсказуемый пароль отклоняется");
   ок(await вызвать(c,"ошибкаПароля('а'.repeat(129))"),"пароль длиннее 128 знаков отклоняется");
@@ -138,7 +142,8 @@ function собранныйHTMLТест(){
   ок(скрипты.length>0,"в собранном HTML найден исполняемый скрипт");
   скрипты.forEach((m,i)=>{ new Function(m[2]); проверок++; });
   ок(true,"полный скрипт собранного HTML синтаксически корректен");
-  ок(html.includes('content="4.02"'),"готовый HTML имеет версию 4.02");
+  const версия=JSON.parse(fs.readFileSync(path.join(КОРЕНЬ,"Приложение","данные.json"),"utf8")).версия;
+  ок(html.includes('content="'+версия+'"'),"готовый HTML имеет версию "+версия+" — как в данные.json");
   ок(html.includes("const ПОДПИСЬ_ФОРМАТ=3"),"подпись пакетов включена в готовый HTML");
   const хеш=require("crypto").createHash("sha256").update(fs.readFileSync(файл)).digest("hex");
   const эталон=fs.readFileSync(файл+".sha256","utf8").trim();

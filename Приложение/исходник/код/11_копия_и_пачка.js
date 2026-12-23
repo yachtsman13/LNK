@@ -134,11 +134,13 @@ async function выбратьПапкуДок(){
   }
   try{
     const h=await window.showDirectoryPicker({mode:"readwrite"});
+    await снятьРаботуСФлешки();
     _папкаДок=h; await идбЗапись("папкаДокументов",h);
     toast("Папка с документами выбрана"); обновитьОбменИлиМастер();
   }catch(e){ if(e.name!=="AbortError") toast("Не удалось выбрать папку: "+e.name); }
 }
 async function забытьПапкуДок(){
+  await снятьРаботуСФлешки();
   _папкаДок=null; await идбЗапись("папкаДокументов",null);
   toast("Папка с документами забыта"); renderExchange();
 }
@@ -270,6 +272,7 @@ async function проверитьФайлыДок(){
   const h=await папкаДок();
   if(!h){ toast("Сначала выберите папку с документами"); switchView("exchange:файлы"); return; }
   if(await правоНаПапкуДок(true)!=="есть"){ toast("Нет разрешения на папку с документами"); return; }
+  if(await флешкиНет()){ toast("Рабочая флешка не вставлена — проверять нечего"); return; }
   const {заведено}=await сверитьФайлы(h);
   await вернутьПотерянные(h);
   const и=итогФайлов();

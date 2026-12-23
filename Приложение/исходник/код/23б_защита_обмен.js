@@ -426,7 +426,7 @@ async function прочестьПапкуОбмена(h){
 async function автоПроверкаПапкиОбмена(){
   if(!ЕСТЬ_ПАПКИ) return;
   _папкаОбменаКогда=Date.now();
-  try{ await проверитьПапкуОбмена(false); }catch(e){}
+  try{ await обновитьСостояниеФлешки(); await проверитьПапкуОбмена(false); }catch(e){}
   if(curView==="dash") renderDash(); else if(curView==="exchange") renderExchange();
 }
 window.addEventListener("focus",()=>{ if(window.ЛНК_ГОТОВ && Date.now()-_папкаОбменаКогда>60000) автоПроверкаПапкиОбмена(); });

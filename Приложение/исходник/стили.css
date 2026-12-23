@@ -785,6 +785,12 @@
 .главобмен .btn.big{font-size:15px;padding:10px 18px}
 .главобмен label.флвсе{display:flex;gap:8px;align-items:center;font-size:13px;margin:8px 0 2px;color:var(--ink);cursor:pointer}
 .главобмен label.флвсе input{width:auto;margin:0}
+.рабкол{display:flex;flex-direction:column;gap:16px;min-width:0}
+.рабкол .panel{margin:0;min-width:0}
+.рабкол+.panel{min-width:0}
+.рабкол+.panel>.card,.рабкол+.panel>.panel{overflow-x:auto}
+.рабфл{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:10px;font-size:13.5px}
+@media print{.рабфл{display:none}}
 details.ещёобмен{margin:0 0 16px}
 details.ещёобмен>summary{cursor:pointer;padding:4px 0;color:var(--ink)}
 details.ещёобмен[open]>summary{margin-bottom:10px}

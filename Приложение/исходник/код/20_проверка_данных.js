@@ -50,6 +50,8 @@ const КЛЮЧИ_НАСТРОЕК=["lnk_ws","lnk_setup","lnk_jgroup","lnk_comm_r
   "lnk_copy_slots",
   // прежние коды этого места (смена кода) и запомненные флешки (3.82)
   "lnk_ws_prev","lnk_flashes",
+  // рабочая флешка этого места (23е)
+  "lnk_flash_work",
   // сортировка по заголовкам в списках (21а)
   "lnk_list_sort"];
 // Правки старой версии программы. После переноса в IndexedDB localStorage
@@ -1423,14 +1425,18 @@ function renderExchange(){
     ${плашкаПереезда()}
     <div data-вклр="обмен">
     <div class="cols">
-      ${блокГлавногоОбмена()}
+      ${работаСФлешки()?`<div class="рабкол">${блокРаботыСФлешки()}<details class="ещёобмен"><summary>Дополнительно: сохранить и принять вручную</summary>${блокГлавногоОбмена()}</details></div>`:`<div class="рабкол">${блокРаботыСФлешки()}${блокГлавногоОбмена()}</div>`}
       <div class="panel">
         <h3>Как это работает</h3>
-      <div class="plist" style="font-size:13.5px;line-height:1.6">
+      ${работаСФлешки()?`<div class="plist" style="font-size:13.5px;line-height:1.6">
+        <div class="pr" style="cursor:default"><b>1.</b><span class="g" style="white-space:normal">Вставили флешку — «⟳ Обновить всё»: сюда приходят данные других мест.</span></div>
+        <div class="pr" style="cursor:default"><b>2.</b><span class="g" style="white-space:normal">Поработали — «⟳ Обновить всё» ещё раз: ваши данные ложатся на флешку.</span></div>
+        <div class="pr" style="cursor:default"><b>3.</b><span class="g" style="white-space:normal">Флешку — на следующее место, там то же самое.</span></div>
+      </div>`:`<div class="plist" style="font-size:13.5px;line-height:1.6">
         <div class="pr" style="cursor:default"><b>1.</b><span class="g" style="white-space:normal">Каждое место нажимает «▼ Сохранить на флешку» — на флешку ложатся его файл обмена, резервная копия и файлы документов, которых нет у других мест.</span></div>
         <div class="pr" style="cursor:default"><b>2.</b><span class="g" style="white-space:normal">На другом месте «▲ Принять» с той же флешки — программа берёт файлы обмена всех мест (от каждого самый свежий) и недостающие документы.</span></div>
         <div class="pr" style="cursor:default"><b>3.</b><span class="g" style="white-space:normal">Сохранить на флешку это место — и обойти остальные: у всех одна общая картина.</span></div>
-      </div>
+      </div>`}
       <div class="note справ">Файлы обмена — обычные документы с понятным именем: не спутать и случайно не испортить.
         <b>Удаление переносится</b>: удалили запись на одном месте — при обмене она скроется и у других.
         Защита от потерь: если ту же запись где-то <b>изменили позже</b> удаления, побеждает правка —

@@ -1620,6 +1620,7 @@ function найденоСловами(значения, запрос){
 }
 function delReg(kind,id){
   const C=REGS[kind], arr=C.arr(), z=arr.find(x=>String(x.id)===String(id)); if(!z) return;
+  if(C.нельзяУдалить){ const о=C.нельзяУдалить(z); if(о){ toast(о); return; } }
   const где=гдеИспользуется(kind,z);
   if(!confirm("Удалить «"+(z[C.name]||"")+"»?\n\n"+(где.length?"Карточка используется:\n"+где.map(т=>"• "+т).join("\n")+
     "\nЭти записи останутся, но связь с карточкой пропадёт.\n\n":"")+"Удаление перенесётся на другие места при обмене.")) return;

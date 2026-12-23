@@ -1,5 +1,5 @@
   :root{
-    --bg:#eef1f5; --panel:#fff; --ink:#1b2430; --muted:#5b6675; --faint:#8a94a2;
+    --bg:#eef1f5; --panel:#fff; --ink:#1b2430; --muted:#5b6675; --faint:#6f7a89;
     --line:#d6dbe3; --brand:#1f5c8f; --brand-d:#164668; --brand-soft:#e7f0f8;
     --ok:#1c7a4a; --okbg:#e3f3ea; --warn:#b26a00; --warnbg:#fff2dc;
     --danger:#b3261e; --dangerbg:#fbe6e4; --row:#f6f8fb;
@@ -22,29 +22,29 @@
   }
   /* Метро — плоские блоки, прямые углы */
   :root[data-theme="metro"]{
-    --bg:#e8e8e8; --panel:#fff; --ink:#1b1b1b; --muted:#5a5a5a; --faint:#8a8a8a;
+    --bg:#e8e8e8; --panel:#fff; --ink:#1b1b1b; --muted:#5a5a5a; --faint:#6e6e6e;
     --line:#cfcfcf; --brand:#2d89ef; --brand-d:#1e6fd0; --brand-soft:#d6e6fb; --row:#f2f2f2;
     --head-bg:#efefef; --input-bg:#fff; --tip-bg:#2d89ef; --tip-ink:#fff;
-    --top-bg:#2d89ef; --top-ink:#fff; --top-tag:rgba(255,255,255,.22);
+    --top-bg:#2d89ef; --top-ink:#fff; --top-tag:rgba(0,0,0,.28);
     --logo-bg:#fff; --logo-ink:#2d89ef; --radius:0; --card-radius:0;
   }
   :root[data-theme="metro"] .card{box-shadow:none}
   :root[data-theme="metro"] .btn{box-shadow:none}
   :root[data-theme="metro"] .nav.on{background:var(--brand);color:#fff}
-  :root[data-theme="metro"] .nav.on .cnt{background:rgba(255,255,255,.25);color:#fff}
+  :root[data-theme="metro"] .nav.on .cnt{background:rgba(0,0,0,.28);color:#fff}
   :root[data-theme="metro"] .pill{background:var(--brand);color:#fff}
   :root[data-theme="metro"] h1,:root[data-theme="metro"] .head h2{font-weight:300;letter-spacing:.3px}
   /* VK — синий, светлый, скруглённый */
   :root[data-theme="vk"]{
-    --bg:#edeef0; --panel:#fff; --ink:#000000; --muted:#626d7a; --faint:#99a2ad;
+    --bg:#edeef0; --panel:#fff; --ink:#000000; --muted:#626d7a; --faint:#6f7a87;
     --line:#e7e8ec; --brand:#2787f5; --brand-d:#1a6ee0; --brand-soft:#e5f0fd; --row:#f7f8fa;
     --head-bg:#f0f2f5; --input-bg:#f0f2f5; --tip-bg:#2787f5; --tip-ink:#fff;
-    --top-bg:#2787f5; --top-ink:#fff; --top-tag:rgba(255,255,255,.22);
+    --top-bg:#2787f5; --top-ink:#fff; --top-tag:rgba(0,0,0,.28);
     --logo-bg:#fff; --logo-ink:#2787f5; --radius:10px; --card-radius:12px;
   }
   /* Яндекс — жёлтая шапка, красный акцент */
   :root[data-theme="ya"]{
-    --bg:#f2f2f2; --panel:#fff; --ink:#21201f; --muted:#6b6b6b; --faint:#9a9793;
+    --bg:#f2f2f2; --panel:#fff; --ink:#21201f; --muted:#6b6b6b; --faint:#75726e;
     --line:#e6e4e0; --brand:#fc3f1d; --brand-d:#e5330f; --brand-soft:#ffe9e4; --row:#f7f6f4;
     --head-bg:#f4f2ef; --input-bg:#fff; --tip-bg:#21201f; --tip-ink:#fff;
     --top-bg:#ffdb4d; --top-ink:#21201f; --top-tag:rgba(0,0,0,.10);
@@ -52,7 +52,7 @@
   }
   /* Мой вкус — графитово-индиговый, мягкие тени */
   :root[data-theme="taste"]{
-    --bg:#f4f5fb; --panel:#ffffff; --ink:#1e2233; --muted:#5c6480; --faint:#9096ad;
+    --bg:#f4f5fb; --panel:#ffffff; --ink:#1e2233; --muted:#5c6480; --faint:#6d748f;
     --line:#e6e7f2; --brand:#5b5bd6; --brand-d:#4a4ac0; --brand-soft:#ecebfc; --row:#f8f8fd;
     --okbg:#e8f5ee; --warnbg:#fdf1dc; --dangerbg:#fbe7e5;
     --shadow:0 1px 2px rgba(40,40,90,.08),0 10px 30px rgba(40,40,90,.10);
@@ -85,11 +85,12 @@
   .top .назадкн:hover:not(:disabled),.top .вперёдкн:hover:not(:disabled){opacity:1;background:var(--top-tag)}
   .top .назадкн:disabled,.top .вперёдкн:disabled{opacity:.35;cursor:default}
   .top .top-search{display:flex;align-items:center;gap:0;height:26px;min-width:180px;max-width:320px;flex:1}
-  .top .top-search .ic{color:rgba(255,255,255,.5);margin-right:4px;pointer-events:none}
+  .top .top-search .ic{color:var(--top-ink);margin-right:4px;pointer-events:none}
   .top .top-search input{width:100%;height:100%;border:1px solid rgba(255,255,255,.3);border-radius:6px;
-    background:rgba(255,255,255,.12);color:#fff;padding:0 8px 0 24px;font:12.5px/26px inherit;
+    background:rgba(255,255,255,.12);color:var(--top-ink);padding:0 8px 0 24px;font:12.5px/26px inherit;
     outline:0;transition:background .15s}
-  .top .top-search input::placeholder{color:rgba(255,255,255,.55)}
+  .top .top-search input::placeholder{color:var(--top-ink);opacity:.9}
+  :root[data-theme="ya"] .top .top-search input{border-color:rgba(0,0,0,.3)}
   .top .top-search input:focus{background:rgba(255,255,255,.22)}
   .top .справкакн{width:26px;height:26px;border-radius:50%;border:1px solid currentColor;background:transparent;
     color:var(--top-ink);font:inherit;font-weight:700;font-size:13px;cursor:pointer;opacity:.85;padding:0;flex:none}
@@ -115,7 +116,7 @@
   .nav .ic{width:18px;text-align:center;opacity:.85}
   .nav .cnt{margin-left:auto;font-size:11px;color:var(--muted);background:var(--row);
     border-radius:20px;padding:1px 8px}
-  .nav.on .cnt{background:#fff}
+  .nav.on .cnt{background:var(--panel)}
 
   .main{grid-area:main;overflow:auto;padding:18px 22px}
   .foot{grid-area:foot;background:var(--panel);border-top:1px solid var(--line);
@@ -952,6 +953,7 @@ body.входзакрыт .app{visibility:hidden}
 .входшапка-верх .входкн:hover{opacity:1;background:var(--top-tag)}
 .входсмена{z-index:3100}
 .входсмена .пинокно input{letter-spacing:normal;font-size:15px}
+.входсмена .пинстр{margin-bottom:8px} .входсмена .пинстр input{display:block;width:100%;margin-top:4px}
 .входокно .лнкзн{background:var(--logo-bg);color:var(--logo-ink);border-radius:6px;padding:1px 7px;font-weight:800;margin-left:4px}
 .входокно a{color:var(--brand)}
 /* 3.88: комментарии к задачам */
@@ -982,7 +984,8 @@ body.входзакрыт .app{visibility:hidden}
 .едпункт{display:flex;align-items:center;gap:6px;padding:5px 8px;border-radius:7px;cursor:pointer}
 .едпункт:hover{background:var(--head-bg)}
 .едпункт.on{background:var(--brand);color:#fff}
-.едпункт.on .muted{color:#fff;opacity:.85}
+.едпункт.on .muted{color:inherit}
+:root[data-theme="ph"] .едпункт.on{color:#000}
 .едпункт .едимя{flex:1}
 .едпункт .едправ{padding:0 6px;opacity:.6}
 .едпункт:hover .едправ{opacity:1}
@@ -1066,6 +1069,7 @@ body.входзакрыт .app{visibility:hidden}
 .рукоглав{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:4px 18px;padding:14px 18px;margin-bottom:14px}
 .рукоглав a{color:var(--brand);text-decoration:none;font-size:13.5px}
 .рукоглав a:hover{text-decoration:underline}
+.рукоглав[hidden],.рукоглав a[hidden],.рукразд[hidden]{display:none}
 .рукразд{padding:14px 20px 12px;margin-bottom:12px;max-width:980px}
 .рукразд h3{margin:0 0 8px;font-size:15.5px}
 .рукразд ul{margin:0;padding-left:20px;line-height:1.55;font-size:13.5px}

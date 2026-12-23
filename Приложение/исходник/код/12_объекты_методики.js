@@ -191,8 +191,7 @@ function renderNd(){
 }
 // Раздел 10 паспорта ЛНК: помещения, используемые для проведения НК.
 function рядыПом(){
-  const q=(query||"").toLowerCase();
-  return live(ПОМ).filter(x=>!q||(x.идентификация||"").toLowerCase().includes(q))
+  return live(ПОМ).filter(x=>найденоСловами([x.идентификация,x.назначение,x.параметры,x.сети,x.основание],query))
     .sort((a,b)=>String(a.идентификация||"").localeCompare(String(b.идентификация||""),"ru"));
 }
 function renderPremises(){

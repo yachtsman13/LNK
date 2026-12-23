@@ -773,6 +773,12 @@
    Поля правки бланка при печати теряют рамку вместе с жёлтым фоном, а в
    таблицах и под «Схемой контроля» это линии самого документа. */
 @page журнал{size:A4 landscape;margin:14mm}
+/* Паспорт: разделы с широкими таблицами — на альбомных листах, как в Word */
+@page пасальбом{size:A4 landscape;margin:12mm}
+@media print{
+  .пасальб{page:пасальбом} .пасальб .тблскролл{overflow:visible}
+  .пасальб .doctbl{width:100%!important} .sheet .пасальб .doctbl :is(td,th){font-size:10.5px;padding:3px 4px;overflow-wrap:break-word}
+}
 @media print{
   #main:has(table.журтабл),#main:has(table.плантбл),#main:has(.месплпеч),#main:has(.отсграф){page:журнал}
   /* Списки справочников: на книжном листе правые столбцы обрезались */
@@ -788,6 +794,7 @@
   .месплпеч table{width:100%} .печнед td{background:#eee!important;break-after:avoid}
   .протлист table.пт td.fld{border:1px solid #000!important;padding:2px 4px}
   .протлист div.пполе{border-bottom:1px solid #000!important}
+  .fld:empty:before{content:none!important}
 }
 
 /* ── Карточки учёта вибрации (12а_вибрация.js) ── */
@@ -1046,7 +1053,7 @@ body.входзакрыт .app{visibility:hidden}
 .вкладки .вкл.on{color:var(--ink);font-weight:600;background:var(--panel);border-color:var(--line);border-bottom:1px solid var(--panel)}
 [data-лабвкл][hidden],#лабФорма[hidden]{display:none!important}
 #лабФорма[data-форма="нет"] .formbtns.закреп{display:none}
-@media print{ [data-лабвкл][hidden]{display:block!important} [data-лабвкл="вход"],[data-лабвкл="история"]{display:none!important} }
+@media print{ [data-лабвкл][hidden]{display:block!important} [data-лабвкл="вход"],[data-лабвкл="история"],[data-лабвкл="готовность"],[data-лабвкл="вход"][hidden],[data-лабвкл="история"][hidden],[data-лабвкл="готовность"][hidden]{display:none!important} #лабФорма .btn{display:none!important} #лабФорма ::placeholder{color:transparent} .празд-табл{max-height:none!important;overflow:visible!important} }
 [data-вклр][hidden]{display:none!important}
 .вкл .чсл{display:inline-block;margin-left:5px;padding:0 6px;border-radius:9px;background:var(--brand-soft);font-size:11.5px;font-weight:600}
 /* 3.94: списки флажков без своей прокрутки */

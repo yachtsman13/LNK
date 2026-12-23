@@ -774,7 +774,9 @@
    таблицах и под «Схемой контроля» это линии самого документа. */
 @page журнал{size:A4 landscape;margin:14mm}
 @media print{
-  #main:has(table.журтабл){page:журнал}
+  #main:has(table.журтабл),#main:has(table.плантбл),#main:has(.месплпеч),#main:has(.отсграф){page:журнал}
+  .плантбл{width:100%} .плантбл th,.плантбл td{padding:3px 4px} .плантбл th{width:auto!important;white-space:normal} .плантбл th.мес{font-size:9.5px;padding:3px 1px} .плантбл tfoot{display:table-row-group}
+  .месплпеч table{width:100%} .печнед td{background:#eee!important;break-after:avoid}
   .протлист table.пт td.fld{border:1px solid #000!important;padding:2px 4px}
   .протлист div.пполе{border-bottom:1px solid #000!important}
 }
@@ -989,7 +991,7 @@ body.входзакрыт .app{visibility:hidden}
 .отсграф td.вых,.отсграф th.вых{background:rgba(127,127,127,.2)}
 .отсграф .сег{outline:2px solid var(--brand);outline-offset:-2px}
 .отсграф td.о{cursor:pointer;color:#fff;font-weight:600}
-.отс-Отпуск{background:#2e9e5b} .отс-Обучение{background:#1f7ae0} .отс-Больничный{background:#c0392b}
+.отс-Отпуск{background:#2e9e5b} .отс-Обучение,.отс-Учеба{background:#1f7ae0} .отс-Больничный{background:#c0392b}
 .отс-Командировка{background:#e07b1f} .отс-Прочее{background:#7f8c8d}
 .отсграф td.план{opacity:.55;background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.35) 0 3px,transparent 3px 7px)}
 .отслег{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;margin:6px 0}

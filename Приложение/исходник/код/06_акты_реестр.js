@@ -11,8 +11,7 @@ function оформлен(z){ return !!String(z.заключение||"").trim()
 // выдаче». Отбор — тот же, что на экране (поиск в разделе). Форма
 // внутренняя, образца реестра у заказчика нет.
 function актыПоказанные(){
-  const q=(query||"").toLowerCase(), акты=списокАктов();
-  return q?акты.filter(g=>(g.ключ+" "+g.записи.map(z=>z.объект).join(" ")).toLowerCase().includes(q)):акты;
+  return списокАктов().filter(g=>найденоСловами([g.ключ].concat(g.записи.map(z=>z.объект)),query));
 }
 function реестрАктов(акты){
   const методы=new Set();

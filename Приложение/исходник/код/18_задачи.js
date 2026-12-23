@@ -467,16 +467,18 @@ function следующийСрокОт(база, з){
     d.setDate(d.getDate()+7);
     return датаПоДнюНедели(isoДаты(d), +з.день_недели);
   }
-  return сдвинутьДату(база, з&&з.повтор);
+  // Серия «31 числа»: в коротком месяце срок — последний день, а дальше
+  // снова 31-е. Число берётся у первой задачи серии.
+  const след=сдвинутьДату(база, з&&з.повтор), нач=з?срокПоРасписанию(найтиПоИд(ЗАД,корень(з))||{}):"";
+  const посл=iso=>{ const d=new Date(iso+"T00:00:00"); return new Date(d.getFullYear(),d.getMonth()+1,0).getDate(); };
+  if(след && датаВерна(нач) && з.повтор!=="неделя" && +база.slice(8)===посл(база) && +нач.slice(8)>+база.slice(8))
+    return след.slice(0,8)+String(Math.min(+нач.slice(8),посл(след))).padStart(2,"0");
+  return след;
 }
 function сдвинутьДату(дата, шаг){
   const d=new Date(дата+"T00:00:00");
   if(шаг==="неделя")         d.setDate(d.getDate()+7);
-  else if(шаг==="месяц")     d.setMonth(d.getMonth()+1);
-  else if(шаг==="квартал")   d.setMonth(d.getMonth()+3);
-  else if(шаг==="полугодие") d.setMonth(d.getMonth()+6);
-  else if(шаг==="год")       d.setFullYear(d.getFullYear()+1);
-  else return "";
+  else { const м={месяц:1,квартал:3,полугодие:6,год:12}[шаг]; return м?датаПлюс(дата,0,м):""; }
   return new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())).toISOString().slice(0,10);
 }
 // Срок по расписанию: перенос срока одной задачи расписание серии не

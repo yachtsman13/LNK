@@ -154,6 +154,8 @@ async function сверитьФайлы(h){
     let заведено=0;
     for(const id of Object.keys(пути)){
       const с=await сведенияФайла(h, пути[id], было.ф[id]);
+      // «был» — файл раньше лежал здесь по этому пути (см. вернутьПотерянные, 11б)
+      const б=было.ф[id]; if(!с.есть && б && (б.есть || б.был)) с.был=true;
       ф[id]=с;
       if(с.есть && !ФАЙЛЫ.some(x=>x.id===id && !x.удалено)){
         записатьВерсиюФайла(пути[id], с); заведено++;
@@ -173,6 +175,7 @@ async function автоСверкаФайлов(){
     const h=await папкаДок(); if(!h) return;
     if(await правоНаПапкуДок(false)!=="есть") return;
     await сверитьФайлы(h);
+    await вернутьПотерянные(h);
     await автоРаскладка(h);
     if(curView==="dash") renderDash(); else if(curView==="exchange") renderExchange();
     setChrome();

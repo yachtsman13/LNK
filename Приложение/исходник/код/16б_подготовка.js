@@ -25,7 +25,7 @@
 // позиции по месяцу (`исп`: {"2027-06":"А.В. Матяш"}) — так же, как
 // уточнённый день; уходит в обмен вместе с позицией.
 let подг={вид:"неделя", база:""};
-function подгБаза(){ return подг.база||new Date().toISOString().slice(0,10); }
+function подгБаза(){ return подг.база||сегодняМестн(); }
 function подгВид(v){ подг.вид=v; renderПодготовка(); }
 function подгСегодня(){ подг.база=""; renderПодготовка(); }
 function подгСдвиг(шаг){
@@ -170,7 +170,7 @@ function renderПодготовка(){
   curView="prep"; query="";
   document.querySelectorAll(".nav").forEach(n=>n.classList.toggle("on",n.dataset.view==="prep"));
   const вид=подг.вид||"неделя", св=подготовкаСводка(вид, подгБаза());
-  const сег=new Date().toISOString().slice(0,10);
+  const сег=сегодняМестн();
   const неСделано=св.работы.filter(р=>!р.сделано);
   const чип=(кл,т)=>`<span class="st ${кл}">${esc(т)}</span>`;
   const блокМетода=x=>`<div class="подгметод">

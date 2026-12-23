@@ -306,6 +306,9 @@
   .tile{background:var(--panel);border:1px solid var(--line);border-radius:var(--card-radius);
     box-shadow:var(--shadow);padding:14px 16px}
   .tile.click{cursor:pointer} .tile.click:hover{border-color:var(--brand)}
+  .tile.широкая{grid-column:span 2}
+  .видыпрос{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+  .пров .целиком,.пров.всестроки .коротко{display:none} .пров.всестроки .целиком{display:block}
   .tile .n{font-size:27px;font-weight:700;line-height:1.05}
   .tile .l{color:var(--muted);font-size:12.5px;margin-top:4px}
   .tile.bad .n{color:var(--danger)} .tile.warn .n{color:var(--warn)}

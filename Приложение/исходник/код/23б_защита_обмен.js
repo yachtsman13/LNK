@@ -255,7 +255,7 @@ async function положитьПрограммуНаФлешку(){
     "Не удалось прочитать файл программы на этом компьютере.");
   renderExchange();
 }
-function имяКопииДня(){ return "Резервная копия ЛНК "+new Date().toISOString().slice(0,10)+" ("+getWS().код+").json"; }
+function имяКопииДня(){ return "Резервная копия ЛНК "+сегодняМестн()+" ("+getWS().код+").json"; }
 function данныеКопииДня(){
   return JSON.stringify(Object.assign({ тип:"резервная копия ЛНК", формат:2, место:getWS().код,
     версия:DB.версия, сохранено:new Date().toISOString() }, всеДанные()), null, 1);
@@ -453,7 +453,7 @@ function плашкаПапкиОбмена(наПульте){
   const р=_вПапкеОбмена; if(!р) return "";
   const стр=[], где=р.флешка?`На флешке «${esc(р.флешка)}»`:`В папке обмена «${esc(р.папка)}»`;
   if(р.новые.length) стр.push(`<div class="draftnote" style="margin-bottom:10px">⇄ ${где} новые файлы:
-    ${р.новые.map(x=>esc(x.место)+" (выгружен "+ru(String(x.выгружено).slice(0,10))+" "+esc(String(x.выгружено).slice(11,16))+")").join(", ")}.
+    ${р.новые.map(x=>esc(x.место)+" (выгружен "+ru(мигМестн(String(x.выгружено)).slice(0,10))+" "+esc(мигМестн(String(x.выгружено)).slice(11,16))+")").join(", ")}.
     <button class="btn small primary" onclick="принятьИзПапкиОбмена()">▲ Принять</button></div>`);
   if(р.программа) стр.push(`<div class="draftnote" style="margin-bottom:10px">⬆ ${где} новая версия программы
     <b>${esc(р.программа.версия)}</b> («${esc(р.программа.имя)}»), у вас ${esc(DB.версия)}.
@@ -526,7 +526,7 @@ function блокПапокКопий(){
     ${СЛОТЫ_КОПИЙ.map((к,i)=>{ const h=ручки[i], с=сл[i]||{};
       return `<div class="bar"><span class="g" style="flex:1">${esc(ПОДПИСИ_СЛОТОВ[i])}</span>
         <b>${h?esc(h.name):"не выбрана"}</b></div>
-        ${h?`<div class="note" style="margin-top:0">${с.когда?("последняя копия "+ru(с.когда.slice(0,10))+" "+с.когда.slice(11,16)):"копий ещё не было"}${
+        ${h?`<div class="note" style="margin-top:0">${с.когда?("последняя копия "+ru(мигМестн(с.когда).slice(0,10))+" "+мигМестн(с.когда).slice(11,16)):"копий ещё не было"}${
           с.ошибка?` · <span style="color:var(--danger)">не записана: ${esc(с.ошибка)}</span>`:""}</div>`:""}
         <div class="formbtns" style="margin-top:2px"><button class="btn small" onclick="выбратьПапкуКопийСлот(${i})">${h?"Другая папка…":"Указать папку…"}</button>
           ${h?`<button class="btn small" onclick="забытьПапкуСлот(${i})">Забыть</button>`:""}</div>`; }).join("")}
@@ -569,7 +569,7 @@ function принятьФайлы(){
 }
 function блокФлешек(){
   const ф=флешки();
-  const дт=t=>t?(ru(t.slice(0,10))+" "+t.slice(11,16)):"—";
+  const дт=t=>t?(ru(мигМестн(t).slice(0,10))+" "+мигМестн(t).slice(11,16)):"—";
   return `<div class="sect">Флешки этого места</div>
     ${ф.length?`<table class="mtab флтабл"><thead><tr><th>Флешка</th><th>Последний раз</th><th></th></tr></thead><tbody>${
       ф.map(x=>`<tr><td><b>${esc(x.имя)}</b></td><td>${дт(x.последний)}${x.что?" — "+esc(x.что):""}</td>
@@ -579,7 +579,7 @@ function блокФлешек(){
       title="Положить файл этой версии программы в «${ПАПКА_ЛНК_ФЛЕШКИ}/${ПАПКА_ПРОГРАММЫ_ФЛЕШКИ}» — для обновления других мест">Программу — на флешку…</button></div>`;
 }
 function блокГлавногоОбмена(){
-  const last=(k)=>{ let t=""; try{t=ХР.getItem(k)||"";}catch(e){} return t?(ru(t.slice(0,10))+" "+t.slice(11,16)):"—"; };
+  const last=(k)=>{ let t=""; try{t=ХР.getItem(k)||"";}catch(e){} return t?(ru(мигМестн(t).slice(0,10))+" "+мигМестн(t).slice(11,16)):"—"; };
   return `<div class="panel главобмен">
     <h3>⇄ Обмен с другими местами</h3>
     <div class="formbtns">

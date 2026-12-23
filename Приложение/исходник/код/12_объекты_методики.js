@@ -138,7 +138,7 @@ function ндАктуальноДо(дата){
   if(!дата) return "";
   const d=new Date(дата+"T00:00:00");
   d.setFullYear(d.getFullYear()+1);
-  return d.toISOString().slice(0,10);
+  return isoДаты(d);
 }
 function ндСтатус(x){
   if(!x.проверено) return ["new","не проверялся"];

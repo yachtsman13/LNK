@@ -609,7 +609,7 @@ function применитьДанные(d, заменить){
 }
 function backupSave(){
   const ws=getWS();
-  const name="Резервная копия ЛНК "+new Date().toISOString().slice(0,10)+" ("+ws.код+").json";
+  const name="Резервная копия ЛНК "+сегодняМестн()+" ("+ws.код+").json";
   dl(name, JSON.stringify(Object.assign({ тип:"резервная копия ЛНК", формат:2, место:ws.код,
     версия:DB.версия, сохранено:new Date().toISOString() }, всеДанные()), null, 1));
   try{ ХР.setItem("lnk_last_backup", new Date().toISOString()); }catch(e){}

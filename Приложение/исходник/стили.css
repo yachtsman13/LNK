@@ -775,6 +775,15 @@
 @page журнал{size:A4 landscape;margin:14mm}
 @media print{
   #main:has(table.журтабл),#main:has(table.плантбл),#main:has(.месплпеч),#main:has(.отсграф){page:журнал}
+  /* Списки справочников: на книжном листе правые столбцы обрезались */
+  #main:has(table[data-список]),#main:has(table.справтабл){page:журнал}
+  #main table[data-список],#main table.справтабл{width:100%;table-layout:auto}
+  #main table[data-список] :is(th,td),#main table.справтабл :is(th,td){padding:3px 5px;min-width:0!important;overflow-wrap:break-word}
+  #main table[data-список] th,#main table.справтабл th{width:auto!important;white-space:normal;text-transform:none;letter-spacing:0;font-size:10px}
+  #main table[data-список] td{white-space:normal}
+  #main table[data-список="ppl"] :is(th,td){font-size:9.5px;padding:3px}
+  #main table[data-список="ppl"] .st{white-space:normal}
+  #main .card:has(table[data-список]),#main .card:has(table.справтабл){border-radius:0;overflow:visible}
   .плантбл{width:100%} .плантбл th,.плантбл td{padding:3px 4px} .плантбл th{width:auto!important;white-space:normal} .плантбл th.мес{font-size:9.5px;padding:3px 1px} .плантбл tfoot{display:table-row-group}
   .месплпеч table{width:100%} .печнед td{background:#eee!important;break-after:avoid}
   .протлист table.пт td.fld{border:1px solid #000!important;padding:2px 4px}

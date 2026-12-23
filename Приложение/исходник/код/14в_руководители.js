@@ -46,9 +46,9 @@ function родительныйПозиции(текст){
 function рукПоИд(ид){ return найтиПоИд(РУК,ид); }
 function имяРук(р){ return р?String(р.фио||р.фамилия_ио||"") .trim():""; }
 // Фамилия и инициалы: явное поле, иначе — из полного ФИО.
-function фамилияИОРук(р){ return р?(String(р.фамилия_ио||"").trim()||фамилияИО(р.фио||"")):""; }
+function фамилияИОРук(р){ return р?(String(р.фамилия_ио||"").trim()||фамилияИО({фио:р.фио})):""; }
 // Инициалы и Фамилия: явное поле, иначе — из полного ФИО.
-function иоФамилияРук(р){ return р?(String(р.ио_фамилия||"").trim()||иоФамилия(р.фио||"")):""; }
+function иоФамилияРук(р){ return р?(String(р.ио_фамилия||"").trim()||иоФамилия({фио:р.фио})):""; }
 function степеньРук(р, кратко){
   if(!р) return "";
   const к=String(р.степень_кратко||"").trim(), п=String(р.степень||"").trim();
@@ -119,9 +119,9 @@ REGS.рук={ arr:()=>РУК, key:REG_РУК, view:"managers", pfx:"РК", title
     {k:"подразделение",l:"Подразделение",type:"podr"},
     {k:"телефон",l:"Телефон"},
     {k:"примечание",l:"Примечание",wide:1,type:"area"}],
-  проверить:rec=>{
+  проверить:(rec,id)=>{
     if(!String(rec.фио||"").trim()) return "Укажите ФИО полностью";
-    if(rec.специалист && live(РУК).some(р=>тотЖеИд(р.специалист,rec.специалист)&&!тотЖеИд(р.id,rec.id)))
+    if(rec.специалист && live(РУК).some(р=>тотЖеИд(р.специалист,rec.специалист)&&!тотЖеИд(р.id,id)))
       return "Этот специалист уже указан в другой карточке руководителя";
   },
   // Пустые поля подтягиваются из связанной карточки специалиста.
@@ -180,13 +180,20 @@ function showManager(id){
     ${typeof отсутствияВКарточкеЛица==="function"?отсутствияВКарточкеЛица("R",р.id):""}`);
 }
 
+function рядыРук(){
+  return live(РУК).filter(р=>найденоСловами([имяРук(р),р.фамилия_ио,должностьРук(р),степеньРук(р,false),р.телефон,
+      (найтиПоИд(live(ПОДР),р.подразделение)||{}).наименование],query))
+    .sort((a,b)=>String(имяРук(a)).localeCompare(String(имяРук(b)),"ru"));
+}
+РЯДЫ_СПРАВОЧНИКА.рук=()=>какНаЭкране("managers",рядыРук());
 function renderManagers(){
-  curView="managers"; query="";
+  curView="managers";
   document.querySelectorAll(".nav").forEach(n=>n.classList.toggle("on",n.dataset.view==="managers"));
-  const ряды=live(РУК).slice().sort((a,b)=>String(имяРук(a)).localeCompare(String(имяРук(b)),"ru"));
+  const ряды=рядыРук();
   document.getElementById("main").innerHTML=`
     ${printHead("Руководители","всего "+ряды.length)}
     <div class="head"><h2>Руководители</h2><span class="sub">утверждают и подписывают документы</span>
+      <div class="search"><span class="ic">⌕</span><input id="q" placeholder="Поиск: ФИО, должность…" value="${esc(query)}"></div>
       <div class="spring"></div>
       <button class="btn primary" onclick="editReg('рук',null)">＋ Добавить</button>
       <button class="btn" onclick="названияПолейОткрыть()" title="Переименовать подписи полей, в том числе учёную степень">⚙ Названия полей</button>
@@ -207,7 +214,7 @@ function renderManagers(){
           <td>${esc(галочкиЛица(р,"подписывает").join("; "))||"—"}</td>
           <td>${сп?esc(сп.фио||сп.вдок||""):"<span class='muted'>—</span>"}</td>
           <td>${esc(р.телефон)||"—"}</td></tr>`; }).join("")
-        :`<tr><td colspan="9" class="empty">Руководителей пока нет — «＋ Добавить».</td></tr>`}</tbody>
+        :`<tr><td colspan="9" class="empty">${live(РУК).length?"Ничего не найдено.":"Руководителей пока нет — «＋ Добавить»."}</td></tr>`}</tbody>
     </table></div></div>
     <div class="note справ">Карточка руководителя — для документов, где нужна подпись: ФИО полностью,
       «Фамилия и инициалы» (в плане и таблицах), «Инициалы и Фамилия» (после реквизита «Подпись»),

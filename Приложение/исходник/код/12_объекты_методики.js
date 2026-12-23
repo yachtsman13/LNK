@@ -1,7 +1,6 @@
 // ── Объекты ───────────────────────────────────────────────
 function рядыПодр(){
-  const q=(query||"").toLowerCase();
-  return live(ПОДР).filter(x=>!q||((x.наименование||"")+(x.эксп_организация||"")).toLowerCase().includes(q))
+  return live(ПОДР).filter(x=>найденоСловами([x.наименование,x.эксп_организация,x.эксп_фио],query))
     .sort((a,b)=>String(a.наименование||"").localeCompare(String(b.наименование||""),"ru"));
 }
 function renderPodr(){
@@ -136,19 +135,18 @@ function exportСводкаПодрXlsx(){
 // проверка старше года — «ошибка» (пора пересмотреть).
 function ндАктуальноДо(дата){
   if(!дата) return "";
-  const d=new Date(дата+"T00:00:00");
-  d.setFullYear(d.getFullYear()+1);
-  return isoДаты(d);
+  return датаПлюс(дата,1,0);
 }
 function ндСтатус(x){
+  // Отменённый документ сверять незачем — важнее, что он не действует.
+  if(ндОтменён(x)) return ["bad", String(x.статус).trim()+(x.статус==="Заменён"&&String(x.заменён_на||"").trim()?" на "+String(x.заменён_на).trim():"")];
   if(!x.проверено) return ["new","не проверялся"];
   const до=ндАктуальноДо(x.проверено);
   if(до<сегодня()) return ["bad","проверен "+ru(x.проверено)];
   return ["ok","проверен "+ru(x.проверено)];
 }
 function рядыНд(){
-  const q=(query||"").toLowerCase();
-  return live(НД).filter(x=>!q||((x.наименование||"")+(x.обозначение||"")).toLowerCase().includes(q))
+  return live(НД).filter(x=>найденоСловами([x.обозначение,x.наименование,x.статус,x.заменён_на],query))
     .filter(x=>!ндФильтрМетод || x.метод===ндФильтрМетод)
     .sort((a,b)=>String(a.наименование||"").localeCompare(String(b.наименование||""),"ru"));
 }
@@ -280,9 +278,8 @@ function списокМетодЧекбоксы(список, выбранные
 // Текстовый фильтр над списком чекбоксов — общий и для «Методик
 // контроля», и для панели прибор/НД в записи журнала.
 function фильтрСписка(el, contId){
-  const q=(el.value||"").toLowerCase();
   document.querySelectorAll("#"+contId+" .мет-стр").forEach(l=>{
-    l.style.display = !q || l.textContent.toLowerCase().includes(q) ? "" : "none";
+    l.style.display = найденоСловами([l.textContent],el.value) ? "" : "none";
   });
 }
 function renderMetod(){
@@ -297,8 +294,8 @@ function renderMetod(){
       <td class="obj"><b>${esc(м)}</b></td>
       <td>${сд?esc(сд.н+". "+сд.т):(м===МЕТОД_БЕЗ_АТТЕСТАЦИИ?"<span class='muted'>пункта в СДАНК нет — проводит любой с действующей аттестацией по методу НК и ПБ</span>":"<span class='muted'>пункта в СДАНК нет</span>")}${
         вОбл===false?` <span class="st bad">нет в области аттестации</span>`:""}</td>
-      <td class="num">${н.приборы.length}</td>
-      <td class="num">${н.нд.length}</td>
+      <td class="num">${live(S).filter(x=>н.приборы.some(v=>тотЖеИд(v,x.id))).length}</td>
+      <td class="num">${live(НД).filter(x=>н.нд.some(v=>тотЖеИд(v,x.id))).length}</td>
     </tr>`;
   }).join("");
   document.getElementById("main").innerHTML=`
@@ -309,7 +306,7 @@ function renderMetod(){
       норм. документов. Он подставляется при заполнении записи журнала (кнопка «⚙ Приборы и
       НД» у метода) — там его можно скорректировать только для этой записи, а можно сохранить
       как новый стандарт для метода.</div>
-    <div class="card"><div class="tblwrap"><table>
+    <div class="card"><div class="tblwrap"><table class="справтабл">
       <thead><tr><th>Метод</th><th>По классификатору СДАНК</th><th style="width:140px">Приборов</th><th style="width:170px">Норм. документов</th></tr></thead>
       <tbody>${body}</tbody></table></div>
       <div style="padding:0 16px 12px">${блокИстории(REG_МЕТОДИКИ,ОДИНОЧНЫЕ[REG_МЕТОДИКИ].ид)}</div></div>`;
@@ -350,8 +347,7 @@ function saveMetodika(м){
   формаСохранена(); toast("Методика «"+м+"» сохранена"); renderMetod();
 }
 function рядыОбъектов(){
-  const q=(query||"").toLowerCase();
-  return live(O).filter(o=>!q||(o.наименование+o.зав+o.рег+o.тип+расположениеОб(o)).toLowerCase().includes(q));
+  return live(O).filter(o=>найденоСловами([o.наименование,o.зав,o.рег,o.учет,o.инв,o.тип,расположениеОб(o)],query));
 }
 function renderObjects(){
   const rows=рядыОбъектов();
@@ -393,7 +389,8 @@ function showObject(id){
       ${яНачальник()?`<button class="btn" onclick="задачаПоКарточке('obj','${esc(o.id)}')">✎ Задача</button>`:""}
     </div>
     ${F("Заводской №",o.зав)}${F("Регистрационный №",o.рег)}${F("Учётный №",o.учет)}${F("Инвентарный №",o.инв)}
-    ${F("Тип / группа",o.тип)}${F("Расположение",расположениеОб(o))}${F("Изготовитель",o.изготовитель)}${F("Паспорт",o.паспорт)}
+    ${F("Тип / группа",o.тип)}${F("Расположение",расположениеОб(o))}
+    ${F("Заказывающее подразделение",(найтиПоИд(live(ПОДР),o.подразделение)||{}).наименование)}${F("Опасный производственный объект (ОПО)",o.опо)}${F("Изготовитель",o.изготовитель)}${F("Паспорт",o.паспорт)}
     <div class="sect">Параметры для контроля</div>
     ${F("Марка материала",o.материал)}${F("Объём",o.объем)}${F("Толщины",o.толщины)}
     ${F("Мин. толщина, мм",o.мин_толщина)}${F("Доп. твёрдость, НВ",o.твердость)}

@@ -766,6 +766,16 @@
 .ндссылка:hover{text-decoration-style:solid}
 @media print{ .ндссылка{color:inherit;text-decoration:none} }
 
+/* Журнал: на книжном листе столбец «Статус» не помещался и обрезался.
+   Поля правки бланка при печати теряют рамку вместе с жёлтым фоном, а в
+   таблицах и под «Схемой контроля» это линии самого документа. */
+@page журнал{size:A4 landscape;margin:14mm}
+@media print{
+  #main:has(table.журтабл){page:журнал}
+  .протлист table.пт td.fld{border:1px solid #000!important;padding:2px 4px}
+  .протлист div.пполе{border-bottom:1px solid #000!important}
+}
+
 /* ── Карточки учёта вибрации (12а_вибрация.js) ── */
 .вбпары{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:4px 18px;font-size:13px}
 .вбпар .muted{display:inline-block;min-width:150px}

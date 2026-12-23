@@ -620,7 +620,7 @@ function renderAkt(ключ){
         oninput="saveПодпись('${e(ключ)}',${i},'ф',this.innerText)">${e(r.ф)}</span></td>
     </tr>`).join("");
 
-  const безНомера=zs.filter(ждётНомеров).length;
+  const безНомера=zs.filter(ждётНомеров).length, заперт=актЗаперт(ключ);
   const списокПодр=live(ПОДР).slice().sort((x,y)=>String(x.наименование||"").localeCompare(String(y.наименование||""),"ru"));
   const списокРук=live(P).map(x=>x.вдок||x.фио).filter(Boolean);
 
@@ -640,8 +640,11 @@ function renderAkt(ключ){
       <button class="btn primary" onclick="window.print()">⎙ Печать / PDF</button>
     </div>
 
+    ${заперт?`<div class="закрплашка noprint">🔒 Акт закрытого года — только для просмотра.
+      ${яНачальник()?`<button class="btn small" type="button" onclick="разрешитьПравкуАкта('${e(ключ)}')">Разрешить правку</button>`:
+        `<span style="font-weight:400">Править может только место начальника.</span>`}</div>`:""}
     ${блокГотовностиАкта(ключ)}
-    <div class="card noprint" style="padding:14px 16px;margin-bottom:14px">
+    <div class="card noprint" style="padding:14px 16px;margin-bottom:14px" data-правкаакта="1">
       <div class="grid">
         <label>Заказывающее подразделение
           <select onchange="saveАктИПеререрисовать('${e(ключ)}','подр',this.value)">
@@ -705,6 +708,10 @@ function renderAkt(ключ){
       <colgroup><col style="width:${(ширинаДолжностей(подписи)/ШИРИНА_ТЕКСТА*100).toFixed(2)}%"><col></colgroup>
       <tbody>${строкиП}</tbody></table>
     </div>`;
+  if(заперт){
+    document.querySelectorAll("#main .sheet [contenteditable]").forEach(x=>x.setAttribute("contenteditable","false"));
+    document.querySelectorAll("#main [data-правкаакта] :is(select,button), #main .sheet :is(input,button)").forEach(x=>{ x.disabled=true; });
+  }
 }
 
 // ── Выдача номеров ────────────────────────────────────────

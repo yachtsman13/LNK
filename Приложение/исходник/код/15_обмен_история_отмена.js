@@ -754,7 +754,7 @@ function exchangeImport(){
   _exIn.click();
 }
 function saveWSfromForm(){
-  const код=(document.getElementById("wsCode").value||"").trim()||"М1";
+  const код=нормКодМеста(document.getElementById("wsCode").value)||"М1";
   const мастер=document.getElementById("wsMaster").checked;
   const нач=document.getElementById("wsChief").checked;
   if(код!==getWS().код && !сменитьКодМеста(код)){ renderExchange(); return; }
@@ -782,14 +782,24 @@ function мойКод(к){
   const н=String(к||"").trim().toUpperCase(); if(!н) return false;
   return н===String(getWS().код).trim().toUpperCase() || прежниеКоды().some(x=>String(x.код).trim().toUpperCase()===н);
 }
+// Код места — прописными русскими буквами: латинская «M1» и «м1» — это
+// «М1». Нынешний код, как бы он ни был записан, не переделывается.
+function нормКодМеста(к){
+  const т=String(к||"").trim(); if(т===getWS().код) return т;
+  return т.toUpperCase().replace(/[ABCEHKMOPTXY]/g,б=>"АВСЕНКМОРТХУ"["ABCEHKMOPTXY".indexOf(б)]);
+}
+function ошибкаКодаМеста(к){
+  if(!к) return "Код места не может быть пустым";
+  if(к.length>6) return "Код места — не длиннее 6 знаков";
+  return /^[А-ЯЁA-Z0-9-]+$/.test(к)?"":"Код места — только буквы, цифры и дефис: он входит в имена файлов обмена";
+}
 function сменитьКодМеста(новый, переписать){
-  новый=String(новый||"").trim();
+  новый=нормКодМеста(новый);
   const ws=getWS(), старый=ws.код;
-  if(!новый){ toast("Код места не может быть пустым"); return false; }
   if(новый===старый) return true;
-  if(новый.length>6){ toast("Код места — не длиннее 6 знаков"); return false; }
+  { const ош=ошибкаКодаМеста(новый); if(ош){ toast(ош); return false; } }
   const н=новый.toUpperCase();
-  const занят=(typeof занятыеМеста==="function"?занятыеМеста():[]).some(к=>String(к).toUpperCase()===н);
+  const занят=(typeof занятыеМеста==="function"?занятыеМеста():[]).some(к=>нормКодМеста(к)===н);
   const ж=x=>!x.удалено;
   const зад=(typeof ЗАД!=="undefined"?ЗАД:[]).filter(з=>ж(з) && String(з.место||"").trim().toUpperCase()===String(старый).toUpperCase());
   const спец=live(P).filter(p=>String(p.рабочее_место||"").trim().toUpperCase()===String(старый).toUpperCase());

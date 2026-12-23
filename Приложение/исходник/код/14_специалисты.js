@@ -202,7 +202,7 @@ function renderPeople(){
 // удостоверение недействительно; у ТВ — правило заказчика). Своего расчёта
 // нет. Дата меняется — видно, кто будет допущен через месяц.
 const допускНа={дата:""};
-function датаДопусков(){ return допускНа.дата || new Date().toISOString().slice(0,10); }
+function датаДопусков(){ return допускНа.дата || сегодняМестн(); }
 function setДатаДопусков(д){ if((допускНа.дата||"")===(д||"")) return; допускНа.дата=д||""; renderPeople(); }
 function допускКлетка(сп, м, дата){
   if(!аттестации(сп).length) return {ок:false, кл:"нет", т:"аттестации не внесены"};
@@ -541,7 +541,7 @@ function showPerson(id){
     ${блок("Допуски по методам",(()=>{
       const мс=typeof METHODS!=="undefined"?METHODS:[];
       if(!мс.length) return нет;
-      const дата=(typeof датаДопусков==="function"?датаДопусков():new Date().toISOString().slice(0,10));
+      const дата=(typeof датаДопусков==="function"?датаДопусков():сегодняМестн());
       return `<table class="оптабл"><thead><tr><th>Метод</th><th>Допуск на ${esc(ru(дата))}</th></tr></thead><tbody>${
         мс.map(м=>{ const д=допускКлетка(p,м,дата);
           return `<tr><td><b>${esc(м)}</b></td><td>${ст(д.ок?"ok":"bad",д.т)}</td></tr>`; }).join("")

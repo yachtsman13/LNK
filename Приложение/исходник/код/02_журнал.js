@@ -19,7 +19,7 @@ function printHead(title, подзаголовок){
   return `<div class="print-only print-head">
     ${орг?`<div class="ph-sub" style="margin:0 0 6px">${esc(орг)}</div>`:""}
     <div class="ph-title">${esc(title)}</div>
-    <div class="ph-sub">${подзаголовок?esc(подзаголовок)+" · ":""}сформировано ${ru(new Date().toISOString().slice(0,10))}</div>
+    <div class="ph-sub">${подзаголовок?esc(подзаголовок)+" · ":""}сформировано ${ru(сегодняМестн())}</div>
   </div>`;
 }
 function printSign(){

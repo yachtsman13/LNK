@@ -426,7 +426,7 @@ function срокАттестации(дата,уровень){
   if(!дата || !лет) return "";
   const d=new Date(дата+"T00:00:00");
   d.setFullYear(d.getFullYear()+лет);
-  return d.toISOString().slice(0,10);
+  return isoДаты(d);
 }
 function аттестации(z){ return Array.isArray(z && z.аттестации) ? z.аттестации : []; }
 // «УК» в записи аттестации закрывает оба журнальных кода ультразвука —
@@ -445,7 +445,7 @@ function аттестацияОхватывает(аттМетод, журнМе
 // (её и возвращаю — удостоверение пойдёт в пачку к акту).
 const МЕТОД_БЕЗ_АТТЕСТАЦИИ="ТВ";
 function аттестацияНа(спец, метод, дата){
-  const д=дата||new Date().toISOString().slice(0,10);
+  const д=дата||сегодняМестн();
   if(метод===МЕТОД_БЕЗ_АТТЕСТАЦИИ){
     const пб=пбДо(спец); if(!пб || пб<д) return null;
     return аттестации(спец).find(а=>а.метод && а.метод!==МЕТОД_БЕЗ_АТТЕСТАЦИИ && (!а.до || а.до>=д)) || null;
@@ -470,7 +470,7 @@ function специалистПоИмени(имя){
 function ближайшаяЗапись(список, поле){
   const из=(список||[]).filter(x=>x[поле]);
   if(!из.length) return null;
-  const сегодня=new Date().toISOString().slice(0,10);
+  const сегодня=сегодняМестн();
   const будущие=из.filter(x=>x[поле]>=сегодня).sort((a,b)=>a[поле]<b[поле]?-1:1);
   return будущие.length ? будущие[0] : из.slice().sort((a,b)=>a[поле]<b[поле]?-1:1).pop();
 }
@@ -514,7 +514,7 @@ function действиеПоАттестации(вид, до, годПрогн
   if(до){
     const опорная=(годПрогноза?String(годПрогноза):new Date().getFullYear())+"-01-01";
     const граница=new Date(до+"T00:00:00"); граница.setMonth(граница.getMonth()+ГРАНИЦА_ПРОДЛЕНИЯ_МЕС);
-    if(опорная>граница.toISOString().slice(0,10))
+    if(опорная>isoДаты(граница))
       return "первичная аттестация (просрочено более 6 месяцев)";
   }
   if(вид==="Продление") return "повторная аттестация (продление уже использовано)";
@@ -650,7 +650,7 @@ function нерабочийДень(iso){
 function ближайшийРабочийНазад(iso){
   let d=new Date(iso+"T00:00:00"), шагов=0;
   while(шагов<15){
-    const текущий=d.toISOString().slice(0,10);
+    const текущий=isoДаты(d);
     if(!нерабочийДень(текущий)) return текущий;
     d.setDate(d.getDate()-1); шагов++;
   }
@@ -672,7 +672,7 @@ function инструктажДо(дата){
   // инструктаж должен пройти накануне, в ближайший будний день —
   // идём назад по календарю (с учётом заведённых праздников и
   // переносов), а не просто на пятницу той же недели.
-  return ближайшийРабочийНазад(d.toISOString().slice(0,10));
+  return ближайшийРабочийНазад(isoДаты(d));
 }
 function срокИнструктажа(сп){
   const до=инструктажДо(сп && сп.инструктаж_дата);
@@ -692,7 +692,7 @@ function огрПространстваДо(дата){
   if(!дата) return "";
   const d=new Date(дата+"T00:00:00");
   d.setFullYear(d.getFullYear()+ОГР_ПРОСТР_ПЕРИОД_ЛЕТ);
-  return d.toISOString().slice(0,10);
+  return isoДаты(d);
 }
 function срокОгрПространств(сп){
   const до=огрПространстваДо(сп && сп.огр_простр_дата);
@@ -708,7 +708,7 @@ function электробезДо(дата){
   if(!дата) return "";
   const d=new Date(дата+"T00:00:00");
   d.setFullYear(d.getFullYear()+ЭЛЕКТРОБЕЗ_ПЕРИОД_ЛЕТ);
-  return d.toISOString().slice(0,10);
+  return isoДаты(d);
 }
 function срокЭлектробез(сп){
   const до=электробезДо(сп && сп.эл_безоп_дата);
@@ -724,7 +724,7 @@ function пожбезДо(дата){
   if(!дата) return "";
   const d=new Date(дата+"T00:00:00");
   d.setMonth(d.getMonth()+6);
-  return d.toISOString().slice(0,10);
+  return isoДаты(d);
 }
 function срокПожбез(сп){
   const до=пожбезДо(сп && сп.пожбез_дата);
@@ -743,7 +743,7 @@ function а1До(дата){
   if(!дата) return "";
   const d=new Date(дата+"T00:00:00");
   d.setFullYear(d.getFullYear()+А1_ПЕРИОД_ЛЕТ);
-  return d.toISOString().slice(0,10);
+  return isoДаты(d);
 }
 function срокА1(сп){
   const до=а1До(сп && сп.а1_дата);
@@ -1351,7 +1351,7 @@ function пбДо(сп){
   if(!д) return "";
   const d=new Date(д+"T00:00:00");
   d.setFullYear(d.getFullYear()+ПБ_ПЕРИОД_ЛЕТ);
-  return d.toISOString().slice(0,10);
+  return isoДаты(d);
 }
 function срокПБ(сп){
   const до=пбДо(сп);

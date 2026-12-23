@@ -197,7 +197,7 @@ function блокПроектов(){
     <thead><tr><th style="width:110px">Предложен</th><th>Проект задачи</th><th style="width:150px">Автор</th>
       <th style="width:200px">Предложено</th><th style="width:190px">Состояние</th></tr></thead>
     <tbody>${сп.map(з=>`<tr onclick="editTask('${esc(з.id)}')">
-      <td class="num">${ru(String(з.создано||"").slice(0,10))}</td>
+      <td class="num">${ru(мигМестн(String(з.создано||"")).slice(0,10))}</td>
       <td class="obj"><b>${esc(з.что||"")}</b>${значокНовых(з.id)}${з.причина_проекта&&з.статус!=="проект"?`<br><span class="muted" style="font-size:12px">${esc(з.причина_проекта)}</span>`:""}</td>
       <td>${esc(з.автор||з.место_автора||"")}</td>
       <td>${[з.исполнитель, з.срок?"срок "+ru(з.срок):""].filter(Boolean).map(esc).join(", ")||'<span class="muted">—</span>'}</td>

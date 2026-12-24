@@ -1,19 +1,21 @@
 // ── Объекты ───────────────────────────────────────────────
 function рядыПодр(){
-  return live(ПОДР).filter(x=>найденоСловами([x.наименование,x.эксп_организация,x.эксп_фио],query))
+  return live(ПОДР).filter(x=>найденоСловами([x.наименование,x.эксп_организация,x.эксп_фио,...контрактыКарточки(x).map(к=>к.номер)],query))
     .sort((a,b)=>String(a.наименование||"").localeCompare(String(b.наименование||""),"ru"));
 }
 function renderPodr(){
   const rows=рядыПодр();
   const body=rows.length?rows.map(x=>{
-    const к=контрактыКарточки(x).slice().sort((a,b)=>String(b.год).localeCompare(String(a.год)));
+    const к=контрактыПоУбыванию(x);
+    // Подробно — контракт этого года, а нет его — последний; остальные годами.
+    const г=к.find(y=>String(y.год)===сегодняМестн().slice(0,4))||к[0], ост=к.filter(y=>y!==г);
     return `<tr data-id="${esc(x.id)}" onclick="editReg('podr','${esc(x.id)}')">
       <td class="obj"><b>${esc(x.наименование)}</b></td>
       <td>${esc(x.тип_контракта)||"<span class='muted'>тип не задан</span>"}</td>
-      <td class="obj">${esc(x.эксп_организация)||"<span class='muted'>—</span>"}</td>
-      <td class="obj">${esc(x.эксп_фио)||"<span class='muted'>—</span>"}</td>
-      <td>${к.length?к.slice(0,3).map(y=>`<span class="pill">${esc(y.год)}</span>`).join("")+
-            (к.length>3?`<span class="muted"> +${к.length-3}</span>`:"")
+      <td>${esc(x.эксп_организация)||"<span class='muted'>—</span>"}</td>
+      <td>${esc(x.эксп_фио)||"<span class='muted'>—</span>"}</td>
+      <td style="min-width:270px">${к.length?контрактТекст(г).split(" · работы ").map((т,i)=>`<div>${esc(i?"работы "+т:т)}</div>`).join("")+ост.slice(0,3).map(y=>`<span class="pill">${esc(y.год)}</span>`).join("")+
+            (ост.length>3?`<span class="muted"> +${ост.length-3}</span>`:"")
           :"<span class='st new'>контрактов нет</span>"}</td>
     </tr>`;}).join(""):`<tr><td colspan="5" class="empty">Подразделений пока нет.</td></tr>`;
   document.getElementById("main").innerHTML=`
@@ -32,11 +34,11 @@ function renderPodr(){
       <button class="btn" onclick="window.print()">⎙ PDF</button></div>
     <div class="note справ noprint">Карточка нужна акту: из неё берутся тип контракта, реквизиты
       контракта на нужный год и подписант со стороны экспертной организации.
-      Контракт свой на каждый год — так у вас и заведено.</div>
+      Контракт свой на каждый год, со своими датами заключения, начала и окончания работ.</div>
     <div class="card"><div class="tblwrap"><table data-список="podr">
       <thead><tr><th>Подразделение</th><th style="width:180px">Тип контракта</th>
         <th style="width:220px">Экспертная организация</th><th style="width:150px">Руководитель</th>
-        <th style="width:150px">Контракты</th></tr></thead>
+        <th style="width:270px">Контракты</th></tr></thead>
       <tbody>${body}</tbody></table></div></div></div>
     <div data-вклр="сводка">${блокСводкиПодр()}</div>`;
   показатьВкладкиРаздела("podr");

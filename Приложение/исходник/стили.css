@@ -611,8 +611,12 @@
   .плантбл tfoot td{border-top:2px solid var(--line);background:var(--chip)}
   /* Проверка данных */
   h3.прз{font-size:14px;margin:20px 0 10px;color:var(--muted);font-weight:600}
-  .кстрока{display:flex;gap:7px;align-items:center;margin-bottom:6px}
-  .кстрока input{flex:1}
+  .кстрока{display:flex;flex-wrap:wrap;gap:7px 10px;align-items:flex-end;margin-bottom:8px;
+    padding:8px 10px;border:1px solid var(--line);border-radius:var(--radius)}
+  .кстрока label{flex:1 1 150px;min-width:0}
+  .кстрока label input{width:100%;min-width:0}
+  .кстрока .к_год{flex:0 0 80px}
+  .кстрока .к_номер{flex:1 1 calc(100% - 150px)}
   .допстрока{display:flex;gap:7px;align-items:center;margin-bottom:6px}
   .допстрока input{flex:1}
   .празд-табл{display:flex;flex-wrap:wrap;gap:6px 10px;margin:4px 0 6px;

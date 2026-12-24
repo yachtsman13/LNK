@@ -138,13 +138,13 @@ async function выбратьПапкуДок(){
   }
   try{
     const h=await window.showDirectoryPicker({mode:"readwrite"});
-    await снятьРаботуСФлешки();
+    if(!наКомпьютере()) await снятьРаботуСФлешки();
     _папкаДок=h; await идбЗапись("папкаДокументов",h);
     toast("Папка с документами выбрана"); обновитьОбменИлиМастер();
   }catch(e){ if(e.name!=="AbortError") toast("Не удалось выбрать папку: "+e.name); }
 }
 async function забытьПапкуДок(){
-  await снятьРаботуСФлешки();
+  if(!наКомпьютере()) await снятьРаботуСФлешки();
   _папкаДок=null; await идбЗапись("папкаДокументов",null);
   toast("Папка с документами забыта"); renderExchange();
 }

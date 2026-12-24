@@ -285,6 +285,7 @@ async function обойтиПапкуДок(д, путь, вАрхиве, из, 
   if(глубина>8) return;
   for await (const [имя, h] of д.entries()){
     if(/^(~\$|\.)/.test(имя) || /^desktop\.ini$|^thumbs\.db$/i.test(имя)) continue;
+    if(h.kind==="directory" && !путь.length && имя===ПАПКА_КОПИЙ_ДОМА) continue;   // копии базы — не документы
     if(h.kind==="directory") await обойтиПапкуДок(h, путь.concat(имя), вАрхиве || имя===ПАПКА_АРХИВ, из, глубина+1);
     else из.push({путь:путь.concat(имя).join("/"), имя, вАрхиве, отн:путь.slice(1), _h:h});
   }

@@ -6743,13 +6743,13 @@ wb.save(sys.argv[2])`, фк, фк.replace(/\.xlsx$/, "-правка.xlsx")], { e
       да(!q.ошибки?.length && !w.ошибки?.length, "без ошибок на странице", JSON.stringify([q.ошибки, w.ошибки]));
     }
 
-    раздел("81. Помощник: запуск с флешки без запросов браузера, перенос записей");
+    раздел("81. Помощник (прежний запуск): файлы флешки без запросов браузера");
     {
       const пм = require("./помощник_для_проверки.js"), ф = fs.mkdtempSync(path.join(os.tmpdir(), "lnk-флешка-")), пк = fs.mkdtempSync(path.join(os.tmpdir(), "lnk-пк-"));
       const есть = (...ч) => fs.existsSync(path.join(ф, ...ч)), имена = (...ч) => есть(...ч) ? fs.readdirSync(path.join(ф, ...ч)) : [];
       for (const имя of ["ЛНК.html", "lnk-pomoshnik.ps1", "Запустить ЛНК.cmd"]) fs.copyFileSync(path.join(КОРЕНЬ, "Приложение", имя), path.join(ф, имя));
       const арх = spawnSync("python3", ["-c", "import sys,zipfile,os\nz=zipfile.ZipFile(sys.argv[1]);d=os.path.dirname(sys.argv[1])\nprint(len(z.namelist()),all(z.read(n)==open(os.path.join(d,n),'rb').read() for n in z.namelist()))", path.join(КОРЕНЬ, "Приложение", "LNK-na-fleshku.zip")], { encoding: "utf8" });
-      да(арх.stdout.trim() === "4 True", "архив для флешки: четыре файла, те же, что в сборке", арх.stdout + арх.stderr);
+      да(арх.stdout.trim() === "2 True", "архив: программа и контрольная сумма, те же, что в сборке", арх.stdout + арх.stderr);
       // Файлы запуска: без BOM и CRLF Windows читает кириллицу неверно.
       const пс = fs.readFileSync(path.join(ф, "lnk-pomoshnik.ps1")), кмд = fs.readFileSync(path.join(ф, "Запустить ЛНК.cmd"), "utf8");
       да(пс.subarray(0, 3).toString("hex") === "efbbbf" && !/[^\r]\n/.test(пс.toString()) && !/[^\r]\n/.test(кмд) && кмд.startsWith("@echo off\r\nchcp 65001") && /"%~dp0lnk-pomoshnik\.ps1"/.test(кмд), "файлы запуска в кодировке, которую понимает Windows");
@@ -6762,18 +6762,14 @@ wb.save(sys.argv[2])`, фк, фк.replace(/\.xlsx$/, "-правка.xlsx")], { e
         да((await з("read", "Проба/а.txt")).текст === "два" && (await з("read", "Проба/а.txt", "", { "X-LNK-Range": "1-3" })).текст.length > 0 && имена("Проба").join() === "а.txt", "запись поверх файла: новое содержимое, обрывков нет", имена("Проба").join());
         fs.rmSync(path.join(ф, "Проба"), { recursive: true });
 
-        // Место уже работает в программе, открытой с диска
-        const м = await место(b, "М2"), q = м.p; все.push(q);
         const слушать = p => { p.ошибки = []; p.диалоги = []; p.on("pageerror", e => p.ошибки.push(e.message)); p.on("dialog", d => { p.диалоги.push(d.message()); d.accept(d.type() === "prompt" ? d.defaultValue() : undefined).catch(() => {}); }); };
         const готова = p => p.waitForFunction(() => window.ЛНК_ГОТОВ && ПОМОЩНИК, null, { timeout: 30000 });
-        const было = await q.evaluate(async () => { const о = live(O)[0]; о.примечание = "до переноса"; saveReg(REG_OBJ, O); const т = live(S).find(x => /ТКМ-459С/.test(x.наименование) && !x.основной_ид); т.файл_поверки = "Свои/Поверка.pdf"; saveReg(REG_SI, S);
-          await ХР.дождаться(); switchView("exchange"); return { ид: о.id, ключей: ключиБазы().length, прибор: т.id, кнопка: /Перенести записи…/.test(main.textContent) }; });
-        // Помощник не запущен — ничего не перенесено
-        const перенос = async () => { const жду = м.c.waitForEvent("page"); q.evaluate(() => { перенестиВПомощник(); }); const н = await жду; слушать(н); return н; };
-        const н = await перенос(); await q.waitForSelector("#перенесено", { timeout: 40000 }); await н.waitForTimeout(500); await готова(н); все.push(н);
-        const стало = await н.evaluate(б => ({ место: getWS().код, прим: (O.find(x => x.id === б.ид) || {}).примечание, ключей: ключиБазы().length, мастер: curView, хэш: location.hash, папка: _папка && _папка.name }), было);
-        да(было.кнопка && стало.место === "М2" && стало.прим === "до переноса" && стало.ключей >= было.ключей && стало.мастер !== "setup" && !стало.хэш, "«Перенести записи…»: код места, записи и настройки теперь в запуске через помощник", JSON.stringify([было, стало, н.диалоги]));
-        await открыть(q); да(await q.evaluate(() => !!document.getElementById("перенесено") && live(O).length > 0), "программа, открытая с диска, предупреждает, что записи перенесены; прежние целы");
+        const нк = await b.newContext({ viewport: { width: 1400, height: 900 } }), н = await нк.newPage(); слушать(н); все.push(н); await н.goto(пм.БАЗА + "/"); await готова(н);
+        const мас = await н.evaluate(async () => { await папкаКопий(); return [curView, /Помощник больше не нужен/.test(document.getElementById("main").textContent), _папка === ПОМОЩНИК.пк]; });
+        да(мас.join() === "setup,true,true", "пустая база у помощника: мастер отправляет к ЛНК.html, папка копий уже есть", мас.join());
+        const было = await н.evaluate(async () => { saveWS({ код: "М2" }); const т = live(S).find(x => /ТКМ-459С/.test(x.наименование) && !x.основной_ид); т.файл_поверки = "Свои/Поверка.pdf"; saveReg(REG_SI, S); await ХР.дождаться(); switchView("dash");
+          return { прибор: т.id, пульт: /Помощник больше не нужен/.test(document.getElementById("main").textContent) }; });
+        да(было.пульт, "запуск через помощник: пульт говорит, как вернуться к ЛНК.html");
 
         // Работа с флешки — без единого окна браузера
         fs.mkdirSync(path.join(ф, "Свои")); fs.writeFileSync(path.join(ф, "Свои/Поверка.pdf"), "ПОВЕРКА"); fs.mkdirSync(path.join(ф, "Входящие")); fs.writeFileSync(path.join(ф, "Входящие/Паспорт ТКМ-459С зав. №21032.pdf"), "ПАСПОРТ");
@@ -6811,24 +6807,6 @@ wb.save(sys.argv[2])`, фк, фк.replace(/\.xlsx$/, "-правка.xlsx")], { e
         await н.evaluate(async () => { window.перезагрузитьПрограмму = () => {}; await обновитьВсё(); });
         да(fs.readFileSync(path.join(ф, "ЛНК.html"), "utf8") === нов && имена().some(x => /прежняя/.test(x)), "новая версия программы ставится на флешку сама", имена().join());
         fs.copyFileSync(path.join(КОРЕНЬ, "Приложение", "ЛНК.html"), path.join(ф, "ЛНК.html"));
-
-        // Повторный перенос поверх рабочей базы: копия прежней, вторая вкладка перечитывает
-        await н.reload(); await готова(н); await н.evaluate(async ид => { O.find(x => x.id === ид).примечание = "после переноса"; saveReg(REG_OBJ, O); await ХР.дождаться(); window.__старая = 1; }, было.ид);
-        await q.evaluate(() => document.getElementById("перенесено").remove());
-        const н2 = await перенос(); await q.waitForSelector("#перенесено", { timeout: 40000 }); await н2.waitForTimeout(500); await готова(н2); все.push(н2);
-        const пов = await н2.evaluate(ид => O.find(x => x.id === ид).примечание, было.ид), ждёт = await н.evaluate(() => (document.getElementById("вкладка") || {}).textContent || "");
-        const коп = fs.readdirSync(пк).filter(x => /^Копия перед переносом/.test(x));
-        да(пов === "до переноса" && /можно закрыть/.test(ждёт) && /будут ЗАМЕНЕНЫ/.test(н2.диалоги.join()) && коп.length === 1 && /после переноса/.test(fs.readFileSync(path.join(пк, коп[0]), "utf8")), "перенос поверх рабочей базы: предупреждает, прежнюю сохраняет копией, другая вкладка базу уступает", JSON.stringify([пов, ждёт, коп, н2.диалоги]));
-        да(fs.readFileSync(path.join(пк, "браузер.txt"), "utf8") === "chrome", "запомнен браузер, в котором лежат записи");
-
-        // Новый компьютер: мастер подсказывает перенос
-        const к2 = await b.newContext(), ч = await к2.newPage(); слушать(ч); все.push(ч); await ч.goto(пм.БАЗА + "/"); await готова(ч);
-        const мас = await ч.evaluate(async () => { await папкаКопий(); return [curView, /уже работали в ЛНК/.test(document.getElementById("main").textContent), _папка === ПОМОЩНИК.пк]; });
-        да(мас.join() === "setup,true,true", "новый компьютер: мастер объясняет, как перенести записи, папка копий уже есть", мас.join());
-        // Помощника нет: перенос честно говорит об этом
-        await пм.остановить(); await q.evaluate(() => { document.getElementById("перенесено").remove(); ХР.removeItem(REG_В_ПОМОЩНИК); const с = setTimeout; window.setTimeout = (ф, мс, ...а) => с(ф, мс === 30000 ? 1500 : мс, ...а); });
-        q.диалоги.length = 0; await q.evaluate(() => перенестиВПомощник());
-        да(/Помощник не ответил, записи не перенесены/.test(q.диалоги.join()) && await q.evaluate(() => !document.getElementById("перенесено") && !ХР.getItem(REG_В_ПОМОЩНИК)), "помощник не запущен: записи не переносятся, программа говорит, что запустить", q.диалоги.join(" | "));
       } finally { await пм.остановить(); fs.rmSync(ф, { recursive: true, force: true }); fs.rmSync(пк, { recursive: true, force: true }); }
     }
 
@@ -6899,17 +6877,17 @@ wb.save(sys.argv[2])`, фк, фк.replace(/\.xlsx$/, "-правка.xlsx")], { e
       const вкл = async () => { const c = await b.newContext({ viewport: { width: 1400, height: 900 } }), p = await c.newPage(); p.ошибки = []; p.диалоги = []; все.push(p); p.on("pageerror", e => p.ошибки.push(e.message)); p.on("dialog", d => { p.диалоги.push(d.message()); d.accept(d.type() === "prompt" ? d.defaultValue() : undefined).catch(() => {}); });
         await p.addInitScript(() => { window.showDirectoryPicker = async () => { window.__окно = 1; throw new DOMException("x", "AbortError"); }; }); return p; };
       const открой = async p => { await p.goto(пм.БАЗА); await готова(p); }, обнови = p => p.evaluate(async () => { await обновитьВсё(); await ХР.дождаться(); });
-      const поставить = async p => { p.evaluate(() => { установитьНаКомпьютер(); }).catch(() => {}); await p.waitForFunction(() => window.ЛНК_ГОТОВ && ПОМОЩНИК && ПОМОЩНИК.дома, null, { timeout: 60000 }); };
+      const поставить = async p => { p.evaluate(async () => { await ХР.дождаться(); const путь = (await (await помощнику("install")).text()).split("\n")[0]; for (;;) { await new Promise(р => setTimeout(р, 500)); try { if ((await (await помощнику("ping")).text()).split("\n")[2] === путь) break; } catch (e) {} } location.reload(); }).catch(() => {}); await p.waitForFunction(() => window.ЛНК_ГОТОВ && ПОМОЩНИК && ПОМОЩНИК.дома, null, { timeout: 60000 }); };
       try {
         // М1 работал с флешки (4.25): записи в браузере, документы на флешке
         пиши(ф, "Свои/Поверка.pdf", "ПОВЕРКА"); пиши(ф, "Документы ЛНК/Прочее без карточки.pdf", "БЕЗ КАРТОЧКИ");
         await запуск(к1, ф); const p = await вкл(); await открой(p);
         const ид = await p.evaluate(async () => { saveWS({ код: "М1" }); const т = live(S).find(x => /ТКМ-459С/.test(x.наименование) && !x.основной_ид); т.файл_поверки = "Свои/Поверка.pdf"; saveReg(REG_SI, S); live(O)[0].примечание = "до установки"; saveReg(REG_OBJ, O);
-          await перейтиНаФлешку(); await ХР.дождаться(); switchView("dash"); return { п: т.id, док: т.файл_поверки, кнопка: /Поставить на этот компьютер/.test(document.getElementById("main").textContent) }; });
+          await перейтиНаФлешку(); await ХР.дождаться(); switchView("dash"); return { п: т.id, док: т.файл_поверки }; });
         await поставить(p);
         const уст = await p.evaluate(п => ({ место: getWS().код, прим: live(O)[0].примечание, фл: !!работаСФлешки(), вид: curView, путь: ПОМОЩНИК.путь, док: S.find(x => x.id === п).файл_поверки }), ид.п);
-        да(ид.кнопка && уст.место === "М1" && уст.прим === "до установки" && уст.фл && уст.вид !== "setup" && уст.путь === к1.дом && fs.readdirSync(к1.дом).filter(x => /^(ЛНК\.html|ЛНК\.html\.sha256|lnk-pomoshnik\.ps1|Запустить ЛНК\.cmd)$/.test(x)).length === 4,
-          "«Поставить на этот компьютер…»: программа на компьютере, записи и код места на месте без нового переноса", JSON.stringify([ид, уст, p.диалоги]));
+        да(уст.место === "М1" && уст.прим === "до установки" && уст.фл && уст.вид !== "setup" && уст.путь === к1.дом && fs.readdirSync(к1.дом).filter(x => /^(ЛНК\.html|ЛНК\.html\.sha256|lnk-pomoshnik\.ps1|Запустить ЛНК\.cmd)$/.test(x)).length === 4,
+          "помощник поставил программу на компьютер: программа на компьютере, записи и код места на месте без нового переноса", JSON.stringify([ид, уст, p.диалоги]));
         // Первое обновление: документы с флешки, «Входящие» переезжают
         пиши(ф, "Входящие/Паспорт ТКМ-459С зав. №21032.pdf", "ПАСПОРТ"); p.диалоги.length = 0; await p.evaluate(() => создатьПапкиРаскладки()); await обнови(p);
         const п1 = await p.evaluate(п => { const т = S.find(x => x.id === п); return { пов: т.файл_поверки, пас: (т.документы || []).map(д => д.файл).join(), нет: итогФайлов().нет.length, окно: !!window.__окно }; }, ид.п);
@@ -6921,9 +6899,9 @@ wb.save(sys.argv[2])`, фк, фк.replace(/\.xlsx$/, "-правка.xlsx")], { e
         // Без флешки: полный рабочий день
         fs.renameSync(ф, вынута); await запуск(к1); await p.reload(); await готова(p);
         const без = await p.evaluate(async п => { await автоСверкаФайлов(); await обновитьСостояниеФлешки(); const т = S.find(x => x.id === п), ф = await (await файлИзПапкиДок(await папкаДок(), т.файл_поверки)).getFile(); live(O)[1].примечание = "без флешки"; live(O)[1].изменено = new Date().toISOString(); live(O)[1].место = "М1"; saveReg(REG_OBJ, O); await ХР.дождаться();
-          switchView("dash"); return { т: await ф.text(), нет: итогФайлов().нет.length, сост: состояниеФлешкиТекст(), кнопка: /Поставить на этот/.test(document.getElementById("main").textContent) }; }, ид.п);
+          switchView("dash"); return { т: await ф.text(), нет: итогФайлов().нет.length, сост: состояниеФлешкиТекст() }; }, ид.п);
         p.диалоги.length = 0; await p.evaluate(() => обновитьВсё());
-        да(без.т === "ПОВЕРКА" && !без.нет && без.сост === "не вставлена" && !без.кнопка && /не найдена\. Вставьте её/.test(p.диалоги.join()), "без флешки: программа, записи и документы открываются; «Обновить всё» просит вставить флешку", JSON.stringify([без, p.диалоги]));
+        да(без.т === "ПОВЕРКА" && !без.нет && без.сост === "не вставлена" && /не найдена\. Вставьте её/.test(p.диалоги.join()), "без флешки: программа, записи и документы открываются; «Обновить всё» просит вставить флешку", JSON.stringify([без, p.диалоги]));
         // Новый документ на компьютере уходит на флешку
         пиши(к1.дом, "Входящие/Паспорт ИВА-6 зав. №19298.pdf", "ИВА"); fs.renameSync(вынута, ф); await p.evaluate(() => автоСверкаФайлов()); await обнови(p);
         const ива = await p.evaluate(() => { const и = live(S).find(x => /ИВА-6/.test(x.наименование) && /19298/.test(x.зав || "")); return { ид: и.id, ф: (и.документы || []).map(д => д.файл).join() }; });
@@ -6948,6 +6926,90 @@ wb.save(sys.argv[2])`, фк, фк.replace(/\.xlsx$/, "-правка.xlsx")], { e
         // Запуск с флешки, когда программа уже на компьютере, открывает ту, что на компьютере (умеет только настоящий помощник)
         if (process.env.PWSH) { await запуск(к1, ф); const г = (await пм.спросить("ping")).текст.split("\n"); да(decodeURIComponent(г[2]) === к1.дом && г[1] === "3", "запуск с флешки открывает программу, стоящую на компьютере", г.join()); }
       } finally { await пм.остановить(); for (const п of [Ф, path.dirname(к1.дом), path.dirname(к2.дом)]) fs.rmSync(п, { recursive: true, force: true }); }
+    }
+
+    раздел("84. Разрешение на файлы при входе, одна папка на компьютере, возврат записей из помощника");
+    {
+      const ФС84 = fs.readFileSync(__filename, "utf8").match(/const ФС = `([\s\S]*?)`;/)[1];
+      // Папки, у которых разрешения ещё нет: «Разрешить» действует и на вложенные
+      const ПРАВА = () => { window.__спр = []; window.__идб = {}; window.__отказ = false; const ч = идбЧтение;
+        window.идбЗапись = async (к, з) => { __идб[к] = з; return true; }; window.идбЧтение = async к => к in __идб ? __идб[к] : ч(к); window.перезагрузитьПрограмму = () => {};
+        window.закрыть = (...корни) => корни.forEach(к => { const обойти = п => { п.queryPermission = async () => к.__да ? "granted" : "prompt"; п.requestPermission = async () => { if (к.__да) return "granted"; __спр.push([п.name, navigator.userActivation.isActive]); if (__отказ) return "denied"; к.__да = true; return "granted"; };
+          Object.values(п.д).forEach(x => x.kind === "directory" && обойти(x)); }; к.__да = false; обойти(к); }); };
+      const м = await место(b, "М1"), q = м.p; все.push(q); await q.evaluate(ФС84); await q.evaluate(ПРАВА);
+
+      // Одна папка: документы из прежней копируются, копии и программа — там же
+      const п1 = await q.evaluate(async () => { const старая = фс.папка("Старые документы"), к = фс.папка("ЛНК"); await фс.положить(старая, "Свои/Поверка.pdf", "ПОВЕРКА"); await фс.положить(старая, "Входящие/новый.pdf", "Н"); await фс.положить(к, имяФайлаПрограммы(), '<!DOCTYPE html>\n<html><head><meta name="lnk-version" content="' + DB.версия + '" data-built="x"></head></html>');
+        const т = live(S).find(x => /ТКМ-459С/.test(x.наименование) && !x.основной_ид); т.файл_поверки = "Свои/Поверка.pdf"; saveReg(REG_SI, S); await создатьПапкиРаскладки().catch(() => {});
+        _папкаДок = старая; __идб["папкаДокументов"] = старая; switchView("exchange"); const кнопка = /Указать папку на этом компьютере/.test(main.textContent);
+        window.showDirectoryPicker = async () => к; const да = await поставитьНаКомпьютер(); window.__к = к; window.__ст = старая;
+        return { кнопка, да, дома: наКомпьютере(), док: _папкаДок === к, пов: фс.прочесть(к, "Свои/Поверка.pdf"), стар: фс.прочесть(старая, "Свои/Поверка.pdf"), копий: Object.keys((к.д["Копии базы"] || { д: {} }).д).length, прог: __идб["папкаПрограммы"] === к,
+          вДок: (await (async () => { const из = []; await обойтиПапкуДок(к, [], false, из, 0); return из; })()).some(x => /Копии базы/.test(x.путь)) }; });
+      да(п1.кнопка && п1.да && п1.дома && п1.док && п1.пов === "ПОВЕРКА" && п1.стар === "ПОВЕРКА" && п1.копий === 1 && п1.прог && !п1.вДок, "«Указать папку на этом компьютере…»: документы скопированы, прежние целы, копии и программа в той же папке", JSON.stringify([п1, q.диалоги]));
+
+      // Флешка: только обмен; документы остаются на компьютере
+      const ф1 = await q.evaluate(async () => { const ф = фс.папка("E"); await фс.положить(ф, "Входящие/с флешки.pdf", "Ф"); window.__ф = ф; window.showDirectoryPicker = async () => __к; await перейтиНаФлешку(); const себя = !работаСФлешки();
+        window.showDirectoryPicker = async () => ф; await перейтиНаФлешку(); await ХР.дождаться(); return { себя, раб: !!работаСФлешки(), док: _папкаДок === __к, прог: __идб["папкаПрограммы"] === __к, обмен: Object.keys(ф.д["ЛНК обмен"].д).some(x => /^Обмен ЛНК/.test(x)), вх: фс.прочесть(__к, "Входящие/с флешки.pdf"), вхФ: фс.прочесть(ф, "Входящие/с флешки.pdf") }; });
+      да(ф1.себя && ф1.раб && ф1.док && ф1.прог && ф1.обмен && ф1.вх === "Ф" && ф1.вхФ === null, "рабочая флешка без помощника: обмен на ней, документы на компьютере, папка программы вместо флешки не принимается", JSON.stringify([ф1, q.диалоги]));
+      const нв = await q.evaluate(async () => { const н = '<!DOCTYPE html>\n<html><head><meta name="lnk-version" content="9.1" data-built="x"></head></html>'; await фс.положить(__ф, имяФайлаПрограммы(), н); await фс.положить(__ф, имяФайлаПрограммы() + ".sha256", await хешПрограммы(new TextEncoder().encode(н))); await обновитьВсё(); const р = фс.прочесть(__к, имяФайлаПрограммы()) === н; await фс.положить(__ф, имяФайлаПрограммы(), н.replace("9.1", DB.версия)); return р; });
+      да(нв, "новая версия с флешки ставится в папку на компьютере", JSON.stringify(q.диалоги.slice(-2)));
+
+      // Без паролей: «Начать работу»
+      const начало = await q.evaluate(async () => { закрыть(__к, __ф); await доступПриЗапуске(); return { т: document.getElementById("начало").innerText, г: document.getElementById("входФл").checked }; });
+      await q.click("#началоОк"); await q.waitForTimeout(300); const н1 = await q.evaluate(() => [__спр.map(x => x.join()).join(";"), !document.getElementById("начало"), _нетДоступа.length]);
+      да(/«ЛНК»/.test(начало.т) && !начало.г && н1.join("|") === "ЛНК,true|true|0", "без паролей: «Начать работу» — одно окно на папку «ЛНК», копии внутри неё не спрашиваются, про невставленную флешку не спрашивает", JSON.stringify([начало, н1]));
+      await q.evaluate(async () => { __спр.length = 0; закрыть(__к, __ф); await доступПриЗапуске(); }); await q.check("#входФл"); await q.click("#началоОк"); await q.waitForTimeout(300);
+      const н2 = await q.evaluate(async () => { const до = __спр.map(x => x.join()).join(";"); await обновитьВсё(); return [до, __спр.length]; });
+      да(н2[0] === "ЛНК,true;E,true" && н2[1] === 2, "флешка вставлена: её спрашивают при входе же, «Обновить всё» больше не спрашивает", JSON.stringify(н2));
+      await q.evaluate(async () => { __спр.length = 0; __отказ = true; закрыть(__к); await доступПриЗапуске(); }); await q.click("#началоОк"); await q.waitForTimeout(300);
+      const от = await q.evaluate(async () => { switchView("dash"); live(O)[0].примечание = "без файлов"; saveReg(REG_OBJ, O); await ХР.дождаться(); return /Нет разрешения на файлы: «ЛНК»/.test(main.textContent) && /без файлов/.test(ХР.getItem(REG_OBJ)); });
+      await q.evaluate(() => { __отказ = false; }); await q.click("text=Разрешить >> nth=0"); await q.waitForTimeout(300);
+      да(от && await q.evaluate(() => !/Нет разрешения на файлы/.test(main.textContent)), "отказ: записи сохраняются, на пульте кнопка «Разрешить», после неё предупреждение уходит");
+
+      // По паролю: спрашивает после «Войти», при неверном пароле — нет
+      const вх = await q.evaluate(async () => { const сп = live(P).find(руководитель) || live(P)[0]; сп.права = "Начальник"; saveReg(REG_PPL, P); return { ид: String(сп.id) }; });
+      await q.evaluate(async ид => { const о = вход(); о.вкл = true; о.вкл_изм = new Date().toISOString(); сохранитьВход(о); window.парольВерен = async (к, п) => { await new Promise(р => setTimeout(р, 300)); return п === "верный"; }; window.состояниеПароля = () => "выдан"; window.обеспечитьКодВосстановления = async () => {}; window.сменитьПарольОкно = async () => { window.__смена = __спр.length; }; __спр.length = 0; закрыть(__к, __ф); _я = null; показатьВход(); await доступПриЗапуске(); }, вх.ид);
+      const окно = await q.evaluate(() => [document.getElementById("входПапки").innerText, !!document.getElementById("начало")]); await q.selectOption("#входКто", вх.ид);
+      await q.fill("#входПароль", "нет"); await q.click("#входОк"); await q.waitForTimeout(1500); const неверно = await q.evaluate(() => __спр.length); await q.fill("#входПароль", "верный"); await q.press("#входПароль", "Enter"); await q.waitForFunction(() => !document.querySelector("#входПароль"), null, { timeout: 8000 }); await q.waitForTimeout(400);
+      const вош = await q.evaluate(() => [__спр.map(x => x.join()).join(";"), _я !== null]);
+      да(/Разрешить/.test(окно[0]) && !окно[1] && неверно === 0 && вош[0] === "ЛНК,true" && вош[1], "вход по паролю: разрешение спрашивается сразу после верного пароля, одним нажатием", JSON.stringify([окно, неверно, вош, вх]));
+      await м.c.close();
+
+      // Документы на флешке (как в 4.16): одно окно на флешку, галочка стоит
+      const м2 = await место(b, "М2"), в = м2.p; все.push(в); await в.evaluate(ФС84); await в.evaluate(ПРАВА);
+      const фл = await в.evaluate(async () => { const ф = фс.папка("E"); window.showDirectoryPicker = async () => ф; await перейтиНаФлешку(); закрыть(ф); _рабФлКорень = null; switchView("dash"); await доступПриЗапуске(); return document.getElementById("входФл") ? document.getElementById("входФл").checked : JSON.stringify([!!работаСФлешки(), curView, входВкл(), _входПапки.пк.length, _входПапки.флешка && _входПапки.флешка.name, await ф.queryPermission(), !!document.getElementById("начало"), document.body.innerText.slice(-200)]); }); await в.click("#началоОк"); await в.waitForTimeout(300);
+      да(фл === true && await в.evaluate(() => __спр.map(x => x[0]).join()) === "E", "программа и документы на флешке: одно окно, на саму флешку", фл); await м2.c.close();
+
+      // Возврат записей: обе страницы в одном браузере
+      const пм = require("./помощник_для_проверки.js"), вр = () => fs.mkdtempSync(path.join(os.tmpdir(), "lnk-в-")), дф = вр(), пк = вр(); for (const имя of ["ЛНК.html", "lnk-pomoshnik.ps1"]) fs.copyFileSync(path.join(КОРЕНЬ, "Приложение", имя), path.join(дф, имя));
+      await пм.запустить(дф, пк);
+      try {
+        const слушать = p => { p.ошибки = []; p.диалоги = []; все.push(p); p.on("pageerror", e => p.ошибки.push(e.message)); p.on("dialog", d => { p.диалоги.push(d.message()); (p.отказ ? d.dismiss() : d.accept(d.type() === "prompt" ? d.defaultValue() : undefined)).catch(() => {}); }); return p; };
+        const c = await b.newContext(), готова = p => p.waitForFunction(() => window.ЛНК_ГОТОВ, null, { timeout: 30000 }), з = слушать(await c.newPage()); await з.goto(пм.БАЗА + "/"); await готова(з);
+        const правка = (p, н, т, когда) => p.evaluate(async ([н, т, к]) => { const о = live(O)[н]; о.примечание = т; о.изменено = к; о.место = "М3"; saveReg(REG_OBJ, O); await ХР.дождаться(); }, [н, т, когда]), вид = p => p.evaluate(() => [getWS().код, ...live(O).slice(0, 4).map(x => x.примечание || "")].join());
+        await з.evaluate(() => saveWS({ код: "М3" })); await правка(з, 0, "у помощника", "2026-12-24T08:00:00.000Z"); await правка(з, 1, "старее", "2026-12-24T08:00:00.000Z"); const ключ = await з.evaluate(async () => { await ключПакетов(); await ХР.дождаться(); return ХР.getItem(REG_КЛЮЧ_ПАКЕТОВ); }); await з.close();
+        // Прежняя база с диска, отметка «перенесены», и после переноса в неё ещё писали
+        const д = слушать(await c.newPage()); await д.goto(ПРОГРАММА); await готова(д); await д.evaluate(async () => { saveWS({ код: "М3" }); ХР.setItem("lnk_helper_moved", JSON.stringify({ когда: "2026-12-24T07:00:00.000Z" })); ХР.setItem("lnk_pc_home", '{"имя":"ЛНК"}'); await ХР.дождаться(); });
+        await правка(д, 0, "до переноса", "2026-12-23T08:00:00.000Z"); await правка(д, 1, "свежее", "2026-12-24T09:00:00.000Z"); await д.reload(); await готова(д);
+        const экран = await д.evaluate(() => (document.getElementById("перенесено") || {}).innerText || "");
+        // Отказ — ничего не изменилось
+        const вернуть = async отказ => { const жду = c.waitForEvent("page"); await д.click("#перенесено button.primary"); const н = слушать(await жду); н.отказ = отказ; return н; };
+        const н0 = await вернуть(true); await д.waitForFunction(() => !_возвратИдёт, null, { timeout: 30000 }); const отк = [await вид(д), д.диалоги.slice(-1)[0]]; await н0.close();
+        const н = await вернуть(false); await н.waitForFunction(() => document.getElementById("перенесено"), null, { timeout: 40000 }); await д.waitForFunction(() => window.ЛНК_ГОТОВ && !ХР.getItem("lnk_helper_moved"), null, { timeout: 30000 });
+        const ит = [await вид(д), await д.evaluate(() => [ХР.getItem(REG_КЛЮЧ_ПАКЕТОВ), ХР.getItem("lnk_return_merge"), наКомпьютере(), !!document.getElementById("перенесено")]), await н.evaluate(() => document.getElementById("перенесено").innerText)];
+        да(/Вернуть записи/.test(экран) && отк[0] === "М3,до переноса,свежее,," && /вы отказались/.test(отк[1]), "записи в прежнем запуске: программа предлагает вернуть, при отказе ничего не меняет", JSON.stringify([экран, отк]));
+        да(ит[0] === "М3,у помощника,свежее,," && ит[1][0] === ключ && ит[1][1] === null && ит[1][2] && !ит[1][3] && /Записи вернулись/.test(ит[2]), "«Вернуть записи»: код места, ключ и записи на месте, более свежая правка не затёрта, прежний запуск об этом говорит", JSON.stringify([ит, д.диалоги]));
+        await перезагрузить(д); да(await вид(д) === "М3,у помощника,свежее,,", "после перезагрузки записи те же");
+        // Ещё раз, когда здесь уже работают: слияние, а не замена
+        await правка(д, 2, "здесь", "2026-12-24T10:00:00.000Z"); await н.evaluate(() => document.getElementById("перенесено").remove()); await правка(н, 3, "там", "2026-12-24T10:00:00.000Z"); await правка(н, 1, "там старое", "2026-12-24T08:30:00.000Z"); await н.close();
+        const жд = c.waitForEvent("page"); д.evaluate(() => { вернутьИзПомощника(); }); const н3 = слушать(await жд); await н3.waitForFunction(() => window.ЛНК_ГОТОВ && ХР.getItem("lnk_helper_returned"), null, { timeout: 30000 }); await д.waitForFunction(() => !_возвратИдёт, null, { timeout: 30000 });
+        да(await вид(д) === "М3,у помощника,свежее,здесь,там", "повторный возврат в рабочую базу: записи объединяются, свежее не затирается", JSON.stringify([await вид(д), д.диалоги.slice(-2)])); await н3.close();
+        // Пустой прежний запуск и остановленный помощник
+        const c2 = await b.newContext(), e = слушать(await c2.newPage()); await e.goto(ПРОГРАММА); await готова(e); await e.evaluate(async () => { saveWS({ код: "М4" }); live(O)[0].примечание = "своё"; saveReg(REG_OBJ, O); await ХР.дождаться(); });
+        await e.evaluate(() => вернутьИзПомощника()); const пусто = [e.диалоги.join(), await вид(e)]; await пм.остановить(); e.диалоги.length = 0;
+        await e.evaluate(() => { const с = setTimeout; window.setTimeout = (ф, мс, ...а) => с(ф, мс === 40000 ? 1500 : мс, ...а); return вернутьИзПомощника(); });
+        да(/записей нет/.test(пусто[0]) && пусто[1] === "М4,своё,,," && /Прежний запуск не ответил/.test(e.диалоги.join()) && await вид(e) === "М4,своё,,,", "прежний запуск пуст или не запущен: своя база не тронута, сказано, что делать", JSON.stringify([пусто, e.диалоги]));
+      } finally { await пм.остановить(); fs.rmSync(дф, { recursive: true, force: true }); fs.rmSync(пк, { recursive: true, force: true }); }
     }
 
     раздел("Ошибки на страницах");

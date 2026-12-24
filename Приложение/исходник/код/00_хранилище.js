@@ -24,7 +24,7 @@
 const ХР=(function(){
   const БД="lnk_data", ХРАН="kv", МЕТКА="__перенос";
   const м=new Map();
-  let db=null, режим="ls", причина="", метка=null, ожидает=0, сообщено=false;
+  let db=null, режим="ls", причина="", метка=null, ожидает=0, сообщено=false, заморожено=false;
   const висят=new Set();
   let квота=null, занято=null;
   function отпечатокLS(){
@@ -70,6 +70,7 @@ const ХР=(function(){
       "Сделайте сейчас «Обмен» → «Сохранить копию» и перезапустите программу.");
   }
   function вБазу(k,v){
+    if(заморожено) return;
     ожидает++;
     const обещ=new Promise(готово=>{
       let конец=false;
@@ -128,6 +129,24 @@ const ХР=(function(){
     запомнитьСтаруюВерсию(){ if(режим!=="idb"||!метка) return Promise.resolve(false);
       метка=Object.assign({},метка,{отпечаток:отпечатокLS(), принято:new Date().toISOString()});
       return записатьПачку([[МЕТКА, JSON.stringify(метка)]]); },
+    // Базу меняют целиком (перенос, 23ж): до перезагрузки страница держит
+    // в памяти прежние записи, писать их больше нельзя.
+    заморозить(да){ заморожено=да; },
+    // Заменить всё разом, одной операцией: либо вся новая база, либо прежняя.
+    async заменитьВсё(пары){
+      if(режим!=="idb") throw new Error("нет хранилища");
+      заморожено=true;
+      try{
+        await Promise.all([...висят]);
+        await new Promise((ок,нет)=>{
+          const t=db.transaction(ХРАН,"readwrite"), st=t.objectStore(ХРАН);
+          st.clear(); пары.forEach(([k,v])=>st.put(v,k)); st.put(JSON.stringify(метка||{}), МЕТКА);
+          t.oncomplete=()=>ок(); t.onerror=()=>нет(t.error); t.onabort=()=>нет(t.error);
+        });
+      }catch(e){ заморожено=false; throw e; }
+      const [кл,зн]=await прочестьВсё(), есть=new Map(кл.map((k,i)=>[k,зн[i]]));
+      if(!пары.every(([k,v])=>есть.get(k)===v)) throw new Error("записи прочитались не так, как записаны");
+    },
     прочестьLS(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
   };
 })();

@@ -54,6 +54,8 @@ const КЛЮЧИ_НАСТРОЕК=["lnk_ws","lnk_setup","lnk_jgroup","lnk_comm_r
   "lnk_ws_prev","lnk_flashes",
   // рабочая флешка этого места (23е)
   "lnk_flash_work",
+  // записи перенесены в запуск через помощник (23ж)
+  "lnk_helper_moved",
   // сортировка по заголовкам в списках (21а)
   "lnk_list_sort"];
 // Правки старой версии программы. После переноса в IndexedDB localStorage

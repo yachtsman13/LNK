@@ -62,18 +62,18 @@ function идб(){
 function идбЗапись(ключ,знач){
   return идб().then(db=>new Promise((ок,нет)=>{
     const t=db.transaction(ФС_ХР,"readwrite");
-    t.objectStore(ФС_ХР).put(знач,ключ);
+    t.objectStore(ФС_ХР).put(ручкаВБазу(знач),ключ);
     t.oncomplete=()=>{db.close();ок(true);}; t.onerror=()=>{db.close();нет(t.error);};
   })).catch(()=>false);
 }
 function идбЧтение(ключ){
   return идб().then(db=>new Promise((ок)=>{
     const t=db.transaction(ФС_ХР,"readonly"), z=t.objectStore(ФС_ХР).get(ключ);
-    z.onsuccess=()=>{db.close();ок(z.result||null);}; z.onerror=()=>{db.close();ок(null);};
-  })).catch(()=>null);
+    z.onsuccess=()=>{db.close();ок(ручкаИзБазы(ключ, z.result));}; z.onerror=()=>{db.close();ок(null);};
+  })).catch(()=>ручкаИзБазы(ключ));
 }
 
-const ЕСТЬ_ПАПКИ = (typeof window.showDirectoryPicker==="function");
+const ЕСТЬ_ПАПКИ = !!ПОМОЩНИК || typeof window.showDirectoryPicker==="function";
 let _папка=null;
 async function папкаКопий(){ if(!_папка) _папка=await идбЧтение("папкаКопий"); return _папка; }
 async function правоНаПапку(спросить){
@@ -115,7 +115,10 @@ async function забытьПапку(){
 // в одной папке, выбранной один раз — тот же механизм, что у папки
 // автокопий, включая хранение «ручки» в IndexedDB.
 let _папкаДок=null;
-async function папкаДок(){ if(!_папкаДок) _папкаДок=await идбЧтение("папкаДокументов"); return _папкаДок; }
+async function папкаДок(){
+  // Через помощник папка известна без выбора: она записана в метке флешки.
+  if(!_папкаДок && ПОМОЩНИК && работаСФлешки()) await рабочаяФлешка(false);
+  if(!_папкаДок) _папкаДок=await идбЧтение("папкаДокументов"); return _папкаДок; }
 async function правоНаПапкуДок(спросить){
   const h=await папкаДок(); if(!h) return "нет папки";
   try{
@@ -179,9 +182,9 @@ async function выбратьФайлДок(id){
   if(!h){ if(confirm("Папка с документами ещё не выбрана.\n\nВыбрать её сейчас?")) await выбратьПапкуДок(); return; }
   if(await правоНаПапкуДок(true)!=="есть"){ toast("Нет разрешения на папку с документами"); return; }
   let ф;
-  try{ [ф]=await window.showOpenFilePicker({startIn:h}); }
+  try{ [ф]=await window.showOpenFilePicker(ПОМОЩНИК?{id:"lnk-dokumenty"}:{startIn:h}); }
   catch(e){ if(e.name!=="AbortError") toast("Не удалось выбрать файл: "+e.name); return; }
-  let путь=await h.resolve(ф);
+  let путь=ПОМОЩНИК?await такойЖеВПапке(h, ф):await h.resolve(ф);
   if(!путь){
     const имя=ф.name;
     let есть=false; try{ await h.getFileHandle(имя); есть=true; }catch(e){}
@@ -199,6 +202,16 @@ async function выбратьФайлДок(id){
   поле.dispatchEvent(new Event("input",{bubbles:true}));
   await файлПрикреплён(h, поле.value);
   toast("Файл: "+поле.value);
+}
+// Выбранный в окне файл браузер отдаёт без пути, а папку открывал помощник.
+// Поэтому ищем в папке файл с тем же именем и содержимым.
+async function такойЖеВПапке(h, ф){
+  const файл=await ф.getFile(), все=[]; await обойтиПапкуДок(h, [], false, все, 0);
+  for(const x of все){
+    if(имяБезПапок(x.путь).toLowerCase()!==ф.name.toLowerCase()) continue;
+    if(await одинаковыеФайлы(await x._h.getFile(), файл)) return x.путь.split("/");
+  }
+  return null;
 }
 // Все имена файлов, записанные в карточках, — с тем, чья это карточка и
 // как её открыть. Части приборов не берутся: имя у них то же, что у
@@ -247,7 +260,7 @@ async function открытьФайлДок(имя){
     let ф;
     try{ ф=await (await файлИзПапкиДок(h,имя)).getFile(); }
     catch(e){ закрыть(); toast("Файла «"+имя+"» нет в папке с документами"); return; }
-    const url=URL.createObjectURL(ф);
+    const url=URL.createObjectURL(await настоящийФайл(ф));
     if(w) w.location.href=url; else window.open(url,"_blank");
     setTimeout(()=>{ try{ URL.revokeObjectURL(url); }catch(e){} }, 120000);
   }catch(e){ закрыть(); toast("Не открылось: "+(e&&e.message||e)); }

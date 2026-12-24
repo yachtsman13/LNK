@@ -320,6 +320,7 @@ async function найтиВерсиюПрограммы(папка, корень
 function перезагрузитьПрограмму(){ location.reload(); }
 function имяФайлаПрограммы(){ try{ return decodeURIComponent(location.pathname.split("/").pop()||""); }catch(e){ return ""; } }
 function путьПрограммы(){
+  if(ПОМОЩНИК) return ПОМОЩНИК.путь.replace(/[\\\/]+$/,"")+"\\"+имяФайлаПрограммы();
   try{ const п=decodeURIComponent(location.pathname);
     return /^\/[A-Za-z]:/.test(п)?п.slice(1).replace(/\//g,"\\"):п; }catch(e){ return location.href; } }
 async function естьФайлВ(папка, имя){ try{ await папка.getFileHandle(имя); return true; }catch(e){ return false; } }

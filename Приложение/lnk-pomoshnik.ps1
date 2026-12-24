@@ -1,12 +1,15 @@
-﻿# Помощник ЛНК: открывает программу с флешки и сам читает и пишет на ней
-# файлы, поэтому браузер не спрашивает разрешений (решение 23.12.2026).
+﻿# Помощник ЛНК: открывает программу и сам читает и пишет её файлы, поэтому
+# браузер не спрашивает разрешений (решение 23.12.2026). Программа стоит на
+# компьютере («Документы\ЛНК»), флешка нужна для обмена (24.12.2026).
 # Запускается файлом «Запустить ЛНК.cmd». Ничего не устанавливает, прав
 # администратора не требует, в сеть не выходит: отвечает только страницам
 # самой программы на этом компьютере (http://localhost).
 #
-# Доступны две папки: flash — та, где лежит этот файл (флешка), и pc —
-# «Документы\ЛНК копии» (резервные копии на компьютере). Выйти за них
-# нельзя, записать исполняемый файл — тоже.
+# Доступные папки: flash — та, где лежит этот файл (на компьютере или на
+# флешке); pc — «Документы\ЛНК копии»; drive — вставленная флешка: съёмный
+# диск или диск с папкой «ЛНК обмен». Выйти за них нельзя, записать
+# исполняемый файл — тоже (сам себя помощник копирует операциями install и
+# sync, и только эти четыре файла программы).
 #
 # Порт НЕ МЕНЯТЬ: браузер хранит записи отдельно для каждого адреса, и с
 # другим портом программа откроется пустой.
@@ -14,9 +17,10 @@
 # Без ключей — запуск: поднять помощник (или найти уже работающий) и
 # открыть браузер. С ключом -Serve — сам помощник, окно свёрнуто.
 # Должен работать в Windows PowerShell 5.1.
-param([switch]$Serve, [int]$Port = 47615, [string]$Pc = '', [switch]$NoBrowser)
+# -Installed и -Sticks (папки вместо дисков, через «;») — для проверки.
+param([switch]$Serve, [int]$Port = 47615, [string]$Pc = '', [switch]$NoBrowser, [string]$Installed = '', [string]$Sticks = '')
 $ErrorActionPreference = 'Stop'
-$Version = 1
+$Version = 2
 $Root = $PSScriptRoot
 $Base = "http://localhost:$Port"
 $Page = [Uri]::EscapeDataString('ЛНК.html')
@@ -27,11 +31,62 @@ if ("$($ExecutionContext.SessionState.LanguageMode)" -ne 'FullLanguage') {
   Write-Host 'PowerShell на этом компьютере ограничен, помощник работать не может.'
   exit 3
 }
-if (-not $Pc) {
-  $docs = [Environment]::GetFolderPath('MyDocuments')
-  if (-not $docs) { $docs = [Environment]::GetFolderPath('LocalApplicationData') }
-  $Pc = [IO.Path]::Combine($docs, 'ЛНК копии')
+$docs = [Environment]::GetFolderPath('MyDocuments')
+if (-not $docs) { $docs = [Environment]::GetFolderPath('LocalApplicationData') }
+if (-not $Pc) { $Pc = [IO.Path]::Combine($docs, 'ЛНК копии') }
+if (-not $Installed) { $Installed = [IO.Path]::Combine($docs, 'ЛНК') }
+$Me = 'lnk-pomoshnik.ps1'
+$Launcher = 'Запустить ЛНК.cmd'
+$Exchange = 'ЛНК обмен'
+
+# Флешки: папка => имя тома. Не системный диск: съёмный или с «ЛНК обмен».
+function Get-Sticks {
+  $out = @{}
+  if ($Sticks) {
+    foreach ($p in $Sticks.Split(';')) { if ([IO.Directory]::Exists($p)) { $out[$p] = 'проба' } }
+    return $out
+  }
+  foreach ($d in [IO.DriveInfo]::GetDrives()) {
+    try {
+      if ($d.Name -eq "$env:SystemDrive\" -or -not $d.IsReady) { continue }
+      $top = $d.RootDirectory.FullName
+      $found = $false
+      if ([IO.Directory]::Exists([IO.Path]::Combine($top, $Exchange))) { $out[$top] = $d.VolumeLabel; $found = $true }
+      if ($d.DriveType -ne [IO.DriveType]::Removable) { continue }
+      # Программу могли распаковать на флешку не в корень, а в папку.
+      foreach ($s in [IO.Directory]::GetDirectories($top)) {
+        if ([IO.Directory]::Exists([IO.Path]::Combine($s, $Exchange))) { $out[$s] = $d.VolumeLabel; $found = $true }
+      }
+      if (-not $found) { $out[$top] = $d.VolumeLabel }
+    } catch { }
+  }
+  return $out
 }
+# Этот файл лежит на флешке, а не на компьютере?
+function Test-OnStick {
+  if ($Sticks) { return ($Sticks.Split(';') -contains $Root) }
+  if (-not $OnWindows) { return $true }
+  try {
+    $d = New-Object IO.DriveInfo([IO.Path]::GetPathRoot($Root))
+    if ($d.Name -eq "$env:SystemDrive\") { return $false }
+    return ($d.DriveType -eq [IO.DriveType]::Removable -or [IO.Directory]::Exists([IO.Path]::Combine($Root, $Exchange)))
+  } catch { return $true }
+}
+# Номер помощника в папке, 0 — его там нет.
+function Get-HelperVersion([string]$dir) {
+  try {
+    if ([IO.File]::ReadAllText([IO.Path]::Combine($dir, $Me), $utf) -match '(?m)^\$Version = (\d+)') { return [int]$Matches[1] }
+  } catch { }
+  return 0
+}
+function Copy-Files([string]$from, [string]$to, [string[]]$names) {
+  [void][IO.Directory]::CreateDirectory($to)
+  foreach ($n in $names) {
+    $src = [IO.Path]::Combine($from, $n)
+    if ([IO.File]::Exists($src)) { [IO.File]::WriteAllBytes([IO.Path]::Combine($to, $n), [IO.File]::ReadAllBytes($src)) }
+  }
+}
+$OnStick = Test-OnStick
 
 # ── Запуск ──────────────────────────────────────────────────────────
 function Ask([string]$op, [int]$timeout) {
@@ -64,6 +119,16 @@ function Open-Page {
 }
 if (-not $Serve) {
   Write-Host 'Открываю ЛНК...'
+  # Запустили с флешки, а программа уже стоит на компьютере, — открываем ту.
+  $Script = $PSCommandPath
+  if ($OnStick) {
+    $there = Get-HelperVersion $Installed
+    if ($there -and [IO.File]::Exists([IO.Path]::Combine($Installed, 'ЛНК.html'))) {
+      if ($there -lt $Version) { Copy-Files $Root $Installed @($Me, $Launcher) }
+      $Root = $Installed
+      $Script = [IO.Path]::Combine($Installed, $Me)
+    }
+  }
   $now = Running 3000
   if ($now -and ($now.Root -ne $Root -or $now.Version -lt $Version)) {
     # Работает помощник другой флешки или прежний: заменяем.
@@ -74,7 +139,7 @@ if (-not $Serve) {
   if (-not $now) {
     $start = @{
       FilePath = (Get-Process -Id $PID).Path
-      ArgumentList = "-NoProfile -ExecutionPolicy RemoteSigned -File `"$PSCommandPath`" -Serve -Port $Port -Pc `"$Pc`""
+      ArgumentList = "-NoProfile -ExecutionPolicy RemoteSigned -File `"$Script`" -Serve -Port $Port -Pc `"$Pc`" -Installed `"$Installed`"" + $(if ($Sticks) { " -Sticks `"$Sticks`"" })
       PassThru = $true
     }
     # Рабочая папка не на флешке, иначе Windows не даст её извлечь.
@@ -103,7 +168,7 @@ $listener.Prefixes.Add("$Base/")
 try { $listener.Start() } catch { Write-Host $_.Exception.Message; exit 4 }
 try { $Host.UI.RawUI.WindowTitle = 'ЛНК: не закрывать' } catch { }
 Write-Host 'ЛНК работает. Не закрывайте это окно, пока работаете с программой.'
-Write-Host 'Флешку можно вынимать после «Обновить всё», окно ей не мешает.'
+Write-Host 'Флешку можно вынимать, когда «Обновить всё» закончит. Окно ей не мешает.'
 try { [void][IO.Directory]::CreateDirectory($Pc) } catch { }
 
 $Forbidden = 'exe,com,bat,cmd,ps1,psm1,psd1,vbs,vbe,js,jse,wsf,wsh,msi,msc,scr,pif,lnk,reg,hta,cpl,dll,jar,inf,url' -split ','
@@ -133,7 +198,13 @@ function Send-Html($ctx, [int]$code, [string]$text) {
 # Путь из заголовка: части через «/», внутри выбранной папки.
 function Get-Target($ctx, [string]$header) {
   $sel = $ctx.Request.Headers['X-LNK-Root']
-  if ($sel -eq 'pc') { $top = $Pc } elseif ($sel -eq 'flash') { $top = $Root } else { Fail 400 'неизвестная папка' }
+  if ($sel -eq 'pc') { $top = $Pc }
+  elseif ($sel -eq 'drive') {
+    $top = [Uri]::UnescapeDataString("$($ctx.Request.Headers['X-LNK-Drive'])")
+    if (-not $script:Known.ContainsKey($top)) { $script:Known = Get-Sticks }
+    if (-not $script:Known.ContainsKey($top)) { Fail 404 'флешка не вставлена' }
+  }
+  elseif ($sel -eq 'flash') { $top = $Root } else { Fail 400 'неизвестная папка' }
   $full = $top
   $rel = [Uri]::UnescapeDataString("$($ctx.Request.Headers[$header])")
   if ($rel) {
@@ -156,7 +227,7 @@ function Get-Line($info) {
 function Get-Info([string]$path) {
   if ([IO.File]::Exists($path)) { return New-Object IO.FileInfo($path) }
   if ([IO.Directory]::Exists($path)) { return New-Object IO.DirectoryInfo($path) }
-  if (-not [IO.Directory]::Exists($Root)) { Fail 404 'флешка не вставлена' }
+  if (-not [IO.Directory]::Exists($Root)) { Fail 404 'папки программы нет: вставьте флешку' }
   Fail 404 'не найдено'
 }
 function Get-Listing([string]$path) {
@@ -226,7 +297,7 @@ function Send-File($ctx, [string]$path) {
 function Send-Program($ctx, [string]$name) {
   $path = [IO.Path]::Combine($Root, $name)
   if (-not [IO.File]::Exists($path)) {
-    Send-Html $ctx 404 '<h2>Программа не найдена</h2><p>Вставьте рабочую флешку и обновите страницу. Если флешка вставлена, запустите с неё «Запустить ЛНК.cmd»: Windows могла дать ей другую букву диска.</p>'
+    Send-Html $ctx 404 '<h2>Программа не найдена</h2><p>Если программа запущена с флешки, вставьте флешку и обновите страницу или снова запустите с неё «Запустить ЛНК.cmd»: Windows могла дать ей другую букву диска.</p>'
     return
   }
   $data = [IO.File]::ReadAllBytes($path)
@@ -235,7 +306,7 @@ function Send-Program($ctx, [string]$name) {
   if ($at -lt 0 -or $head.IndexOf('name="lnk-version"') -lt 0) { Send-Html $ctx 404 '<h2>Это не программа ЛНК</h2>'; return }
   $at += 6
   # Страница узнаёт, что открыта через помощник.
-  $add = $utf.GetBytes("<script>window.LNK_HELPER={version:$Version,root:decodeURIComponent('" + [Uri]::EscapeDataString($Root).Replace("'", '%27') + "'),pc:decodeURIComponent('" + [Uri]::EscapeDataString($Pc).Replace("'", '%27') + "')};</script>")
+  $add = $utf.GetBytes("<script>window.LNK_HELPER={version:$Version,root:decodeURIComponent('" + [Uri]::EscapeDataString($Root).Replace("'", '%27') + "'),pc:decodeURIComponent('" + [Uri]::EscapeDataString($Pc).Replace("'", '%27') + "'),home:$(if ($OnStick) { 'false' } else { 'true' })};</script>")
   $all = New-Object byte[] ($data.Length + $add.Length)
   [Buffer]::BlockCopy($data, 0, $all, 0, $at)
   [Buffer]::BlockCopy($add, 0, $all, $at, $add.Length)
@@ -256,7 +327,47 @@ function Invoke-Api($ctx, [string]$op) {
     [IO.File]::WriteAllText([IO.Path]::Combine($Pc, 'браузер.txt'), $name)
     Send-Text $ctx 200 ''; return $false
   }
+  if ($op -eq 'drives') {
+    $script:Known = Get-Sticks
+    $lines = foreach ($k in $script:Known.Keys) { "$([Uri]::EscapeDataString($k))|$([Uri]::EscapeDataString("$($script:Known[$k])"))" }
+    Send-Text $ctx 200 ($lines -join "`n"); return $false
+  }
+  if ($op -eq 'install') {
+    # Поставить программу с флешки на компьютер и перейти на неё.
+    if (-not $OnStick) { Fail 412 'программа уже на компьютере' }
+    if (-not [IO.File]::Exists([IO.Path]::Combine($Root, 'ЛНК.html'))) { Fail 404 'флешка не вставлена' }
+    Copy-Files $Root $Installed @('ЛНК.html', 'ЛНК.html.sha256', $Launcher, $Me)
+    $link = ''
+    if ($OnWindows) {
+      try {
+        $shell = New-Object -ComObject WScript.Shell
+        $cut = $shell.CreateShortcut([IO.Path]::Combine([Environment]::GetFolderPath('Desktop'), 'ЛНК.lnk'))
+        $cut.TargetPath = [IO.Path]::Combine($Installed, $Launcher)
+        $cut.WorkingDirectory = $Installed
+        $cut.Save()
+        $link = 'ярлык'
+      } catch { }
+    }
+    Send-Text $ctx 200 "$([Uri]::EscapeDataString($Installed))`n$link"
+    # Новый помощник сам закроет этот и займёт его место.
+    $go = @{
+      FilePath = (Get-Process -Id $PID).Path
+      ArgumentList = "-NoProfile -ExecutionPolicy RemoteSigned -File `"$([IO.Path]::Combine($Installed, $Me))`" -NoBrowser -Port $Port -Pc `"$Pc`" -Installed `"$Installed`"" + $(if ($Sticks) { " -Sticks `"$Sticks`"" })
+    }
+    if ($OnWindows) { $go.WindowStyle = 'Minimized'; $go.WorkingDirectory = $env:SystemRoot }
+    Start-Process @go
+    return $false
+  }
   $path = Get-Target $ctx 'X-LNK-Path'
+  if ($op -eq 'sync') {
+    # Помощник на компьютере и на флешке: где новее, оттуда и копируется.
+    if ($req.Headers['X-LNK-Root'] -ne 'drive' -or $req.Headers['X-LNK-Path'] -or $OnStick) { Fail 400 'нужна флешка' }
+    $here = Get-HelperVersion $Root; $there = Get-HelperVersion $path
+    if ($there -gt $here) { Copy-Files $path $Root @($Me, $Launcher); Send-Text $ctx 200 'home' }
+    elseif ($there -lt $here) { Copy-Files $Root $path @($Me, $Launcher); Send-Text $ctx 200 'flash' }
+    else { Send-Text $ctx 200 '' }
+    return $false
+  }
   $isTop = -not $req.Headers['X-LNK-Path']
   if ($op -eq 'list') { Send-Text $ctx 200 (Get-Listing $path) }
   elseif ($op -eq 'stat') { Send-Text $ctx 200 (Get-Line (Get-Info $path)) }
@@ -290,6 +401,7 @@ function Invoke-Api($ctx, [string]$op) {
 
 # Без обращений 12 часов — закончить (сон компьютера не считается).
 $idle = 0; $stop = $false
+$Known = @{}
 try {
   $wait = $listener.BeginGetContext($null, $null)
   while (-not $stop) {

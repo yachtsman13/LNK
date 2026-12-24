@@ -122,6 +122,7 @@ function листРазобрать(xml, shared){
   return строки;
 }
 async function xlsxРазобрать(file){
+  _файлExcel=file.name||"";      // имя — в журнал загрузок (15а)
   const buf=new Uint8Array(await file.arrayBuffer());
   const zip=zipЧитать(buf);
   let sheetPath="xl/worksheets/sheet1.xml";
@@ -431,7 +432,7 @@ function импортПрименить(kind, строки){
     const запрет=правки.map(п=>запретПравСпец(п.rec,Object.assign({},п.rec,п.знач))).concat(новые.map(r=>запретПравСпец(null,r))).find(Boolean);
     if(запрет){ alert("Ничего не загружено. "+запрет+"."); return; }
   }
-  отменаНачать("импорт — "+ИМПОРТ_НАЗВАНИЯ[kind], [C.key]);
+  отменаНачать("импорт — "+ИМПОРТ_НАЗВАНИЯ[kind], [C.key], true);
   const отметка=new Date().toISOString(), место=getWS().код;
   правки.forEach(п=>{
     п.поля.forEach(k=>{ п.rec[k]=п.знач[k]; });
@@ -643,7 +644,7 @@ function импортЖурналПрименить(строки){
       if(!правки.length && !новые.length){ toast("Всё в файле — по закрытому году; ничего не загружено"); return; }
     }
   }
-  отменаНачать("импорт журнала", [STORE_KEY]);
+  отменаНачать("импорт журнала", [STORE_KEY], true);
   const отметка=new Date().toISOString(), место=getWS().код;
   правки.forEach(п=>{
     const было=Object.assign({},п.rec);

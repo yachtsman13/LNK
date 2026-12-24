@@ -54,8 +54,10 @@ const КЛЮЧИ_НАСТРОЕК=["lnk_ws","lnk_setup","lnk_jgroup","lnk_comm_r
   "lnk_ws_prev","lnk_flashes",
   // рабочая флешка этого места (23е)
   "lnk_flash_work",
-  // записи перенесены в запуск через помощник (23ж)
-  "lnk_helper_moved",
+  // записи в запуске через помощник и обратно (23ж)
+  "lnk_helper_moved","lnk_helper_returned","lnk_return_merge",
+  // программа и документы в одной папке на этом компьютере (23з)
+  "lnk_pc_home",
   // сортировка по заголовкам в списках (21а)
   "lnk_list_sort"];
 // Правки старой версии программы. После переноса в IndexedDB localStorage

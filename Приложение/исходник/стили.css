@@ -851,6 +851,9 @@
 .вкладка .пинокно{max-width:560px;font-size:15px;line-height:1.5}
 .помнет{position:fixed;left:0;right:0;top:0;z-index:2100;background:var(--warnbg);color:var(--warn);border-bottom:2px solid var(--warn);padding:10px 16px;font-size:14px}
 .перенесено{z-index:5000;background:rgba(0,0,0,.75)}
+.входокно label.входфл{flex-direction:row;align-items:center;gap:8px;color:var(--ink)}
+.входокно label.входфл input{width:auto}
+.перенесено ol{margin:10px 0;padding-left:22px}
 .перенесено .пинокно{max-width:560px;font-size:15px;line-height:1.5}
 @media print{.рабфл,.помнет{display:none}}
 details.ещёобмен{margin:0 0 16px}

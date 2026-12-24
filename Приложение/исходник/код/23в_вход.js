@@ -271,6 +271,7 @@ function показатьВход(причина){
     <label>Кто входит<select id="входКто">${сп.map(x=>`<option value="${esc(String(x.id))}"${String(x.id)===String(прежний)?" selected":""}>${
       esc(x.фио||x.вдок||"")}${руководитель(x)?" — "+праваСпец(x).toLowerCase():""}</option>`).join("")}</select></label>
     <label>Пароль<input type="password" id="входПароль" autocomplete="current-password" maxlength="${ПАРОЛЬ_МАКС}"></label>
+    <div id="входПапки">${текстПапокВхода()}</div>
     <div id="входОш" class="пинош" role="alert"></div>
     <div class="formbtns"><button class="btn primary" id="входОк">Войти</button></div>
     <div class="note">После ${ВХОД_ПОПЫТОК} неудачных попыток вход будет приостановлен на 15 минут.
@@ -316,9 +317,12 @@ async function вошёл(ид){
     формаСохранена();
   }
   _я=String(ид); _последнийВошёл=_я; _последнееДействие=Date.now(); запомнитьВход(_я);
+  const сФлешкой=отметкаФлешки();
   if(_окноВхода){ _окноВхода.фон.remove(); _окноВхода=null; }
   document.body.classList.remove("входзакрыт"); обновитьШапкуВхода(); setChrome();
   if(сменился||!curView||curView==="dash") switchView("dash");
+  // Разрешение на файлы — сразу, пока нажатие «Войти» свежее (23з).
+  await спроситьПапки(сФлешкой);
   const у=пользСп(ид);
   if(у&&(у.временный||политикаПароляУстарела(ид))) await сменитьПарольОкно(true);
   // После обновления со старой версии код заводится при первом входе

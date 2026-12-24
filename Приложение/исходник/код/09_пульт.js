@@ -347,6 +347,8 @@ function renderDash(){
     <div class="head"><h2>Пульт</h2><span class="sub">на ${ru(сегодняМестн())}</span></div>
     ${плашкаДнейРождения()}${плашкаОтсутствий()}
     ${плашкаПереезда()}
+    ${ПОМОЩНИК && !ПОМОЩНИК.дома?`<div class="draftnote" style="margin-bottom:10px">Программа запущена с флешки.
+      <button class="btn small primary" onclick="установитьНаКомпьютер()">Поставить на этот компьютер…</button></div>`:""}
     ${работаСФлешки()?плашкаРабочейФлешки():плашкаПапкиОбмена(true)}${плашкаРаскладки()}
     ${тревога?`<div class="draftnote" style="cursor:pointer" onclick="switchView('exchange')">
       ◆ ${тревога} Нажмите — открою «Обмен», там одна кнопка.</div>`:""}

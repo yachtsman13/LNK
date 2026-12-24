@@ -62,11 +62,6 @@ function показатьПеренесено(){
 }
 
 // ── Принимает: программа, открытая через помощник ───────────────────
-const _каналБазы=ПОМОЩНИК&&typeof BroadcastChannel==="function"?new BroadcastChannel("lnk_base"):null;
-// Базу заменяют в другой вкладке: эта держит старую в памяти и записала бы
-// её поверх. Замолкает сразу, перечитывает — когда замена кончилась.
-if(_каналБазы) _каналБазы.onmessage=e=>{ if(e.data==="замри") ХР.заморозить(true);
-  else if(e.data==="отбой") ХР.заморозить(false); else if(e.data==="обновись"){ ХР.заморозить(true); location.reload(); } };
 function ждатьПереноса(){
   if(!ПОМОЩНИК || location.hash!==МЕТКА_ПЕРЕНОСА) return;
   history.replaceState(null, "", location.pathname);
@@ -96,10 +91,7 @@ async function принятьЗаписи(д){
   if(!confirm("Перенести сюда записи этого компьютера?\n\nМесто «"+д.место+"»: журнал "+д.журнал+", объекты "+д.объекты+", приборы "+д.приборы+"."+
     (работали?"\n\n⚠ Здесь уже есть свои записи (место «"+getWS().код+"», журнал "+liveJ().length+"). Они будут ЗАМЕНЕНЫ. Их копия сохранится в «"+ПОМОЩНИК.путьПК+"».":""))) return "вы отказались";
   if(работали) await записатьТекст(ПОМОЩНИК.пк, "Копия перед переносом "+new Date().toISOString().slice(0,19).replace(/:/g,"-")+".json", данныеКопии());
-  if(_каналБазы){ _каналБазы.postMessage("замри"); await new Promise(р=>setTimeout(р,300)); }
-  try{ await ХР.заменитьВсё(кл); }
-  catch(e){ if(_каналБазы) _каналБазы.postMessage("отбой"); throw e; }
-  if(_каналБазы) _каналБазы.postMessage("обновись");
+  await ХР.заменитьВсё(кл);
   // Записи остались в этом браузере — его помощник и должен открывать.
   const б=/Edg\//.test(navigator.userAgent)?"msedge":/YaBrowser|OPR\//.test(navigator.userAgent)?"":/Chrome\//.test(navigator.userAgent)?"chrome":"";
   try{ await помощнику("browser", {путь:б}); }catch(e){}

@@ -847,6 +847,8 @@
 .рабкол+.panel{min-width:0}
 .рабкол+.panel>.card,.рабкол+.panel>.panel{overflow-x:auto}
 .рабфл{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:10px;font-size:13.5px}
+.вкладка{position:fixed;inset:0;z-index:6000;background:var(--bg);display:flex;align-items:center;justify-content:center}
+.вкладка .пинокно{max-width:560px;font-size:15px;line-height:1.5}
 .помнет{position:fixed;left:0;right:0;top:0;z-index:2100;background:var(--warnbg);color:var(--warn);border-bottom:2px solid var(--warn);padding:10px 16px;font-size:14px}
 .перенесено{z-index:5000;background:rgba(0,0,0,.75)}
 .перенесено .пинокно{max-width:560px;font-size:15px;line-height:1.5}

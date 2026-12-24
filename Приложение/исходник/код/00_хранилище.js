@@ -22,7 +22,10 @@
 // Если IndexedDB недоступна (запрет браузера, частный режим) — работа
 // по-старому прямо в localStorage, с прежним пределом и счётчиком.
 const ХР=(function(){
-  const БД="lnk_data", ХРАН="kv", МЕТКА="__перенос";
+  const БД="lnk_data", ХРАН="kv", МЕТКА="__перенос", ХОЗЯИН="__хозяин";
+  // Последняя вкладка, прочитавшая базу, — её хозяин. Сверяется в каждой
+  // записи: вкладка, у которой базу забрали (00а), старое поверх не запишет.
+  const я=Date.now().toString(36)+Math.random().toString(36).slice(2);
   const м=new Map();
   let db=null, режим="ls", причина="", метка=null, ожидает=0, сообщено=false, заморожено=false;
   const висят=new Set();
@@ -77,7 +80,12 @@ const ХР=(function(){
       const итог=(ош)=>{ if(конец) return; конец=true; ожидает--; висят.delete(обещ); if(ош) сбой(ош); готово(); };
       try{
         const t=db.transaction(ХРАН,"readwrite"), st=t.objectStore(ХРАН);
-        if(v===null) st.delete(k); else st.put(v,k);
+        const з=st.get(ХОЗЯИН);
+        з.onsuccess=()=>{
+          if(з.result && з.result!==я){ заморожено=true;
+            if(window.базуЗабрали) window.базуЗабрали(); else alert("Программа открыта в другой вкладке. Последняя правка здесь не сохранена: закройте эту вкладку и работайте в той.");
+            return; }
+          if(v===null) st.delete(k); else st.put(v,k); };
         t.oncomplete=()=>итог(null); t.onerror=()=>итог(t.error||new Error("ошибка записи"));
         t.onabort=()=>итог(t.error||new Error("запись прервана"));
       }catch(e){ итог(e); }
@@ -89,8 +97,9 @@ const ХР=(function(){
       if(typeof indexedDB==="undefined" || !indexedDB) throw new Error("IndexedDB нет в этом браузере");
       db=await Promise.race([открыть(),
         new Promise((_,нет)=>setTimeout(()=>нет(new Error("IndexedDB не ответила за 5 с")),5000))]);
+      await записатьПачку([[ХОЗЯИН, я]]);
       const [кл,зн]=await прочестьВсё();
-      кл.forEach((k,i)=>{ k=String(k); if(k===МЕТКА){ try{ метка=JSON.parse(зн[i]); }catch(e){ метка={}; } }
+      кл.forEach((k,i)=>{ k=String(k); if(k===ХОЗЯИН) return; if(k===МЕТКА){ try{ метка=JSON.parse(зн[i]); }catch(e){ метка={}; } }
                           else м.set(k, String(зн[i])); });
       if(!метка){
         // Первый запуск версии с IndexedDB: переносим, что было.
@@ -140,7 +149,7 @@ const ХР=(function(){
         await Promise.all([...висят]);
         await new Promise((ок,нет)=>{
           const t=db.transaction(ХРАН,"readwrite"), st=t.objectStore(ХРАН);
-          st.clear(); пары.forEach(([k,v])=>st.put(v,k)); st.put(JSON.stringify(метка||{}), МЕТКА);
+          st.clear(); пары.forEach(([k,v])=>st.put(v,k)); st.put(JSON.stringify(метка||{}), МЕТКА); st.put(я, ХОЗЯИН);
           t.oncomplete=()=>ок(); t.onerror=()=>нет(t.error); t.onabort=()=>нет(t.error);
         });
       }catch(e){ заморожено=false; throw e; }

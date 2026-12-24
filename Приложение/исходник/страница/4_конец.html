@@ -5,7 +5,8 @@
 // (type="text/plain") и исполняется здесь как обычный скрипт страницы —
 // с тем же глобальным пространством имён, поэтому onclick="…" в разметке
 // работают как раньше.
-ХР.загрузить().then(()=>{
+занятьБазу().then(()=>ХР.загрузить()).then(()=>{
+  const э=document.getElementById("вкладка"); if(э) э.remove();
   const к=document.createElement("script");
   к.textContent=document.getElementById("lnk-main").textContent;
   document.body.appendChild(к);

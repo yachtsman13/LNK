@@ -41,6 +41,7 @@
 //  28. закрытый год журнала (закрывает, открывает и разрешает правку только начальник): правка только с подтверждением, во всех путях; обмен и копия.
 //  27. дата в фильтре журнала вводится с клавиатуры целиком, журнал выдачи СИ.
 //  26. лист ознакомления — сокращённая должность, прогноз: позиции прошлых лет, подсветка года, тёмная тема.
+//  82. одна вкладка: уступает, ждёт форму, падение и зависание; обмен между новым и прежним запуском (PREZHNYAYA=путь к прежнему ЛНК.html).
 //  81. помощник: запуск с флешки без запросов браузера, перенос записей (PWSH=путь — проверить и сам lnk-pomoshnik.ps1).
 //  80. вход и права, мастер первого запуска, предложения, руководство, стили.
 //  79. Протоколы, паспорт ЛНК, лаборатория, СМК: закрепление, сроки на дату работы, печать
@@ -6813,10 +6814,10 @@ wb.save(sys.argv[2])`, фк, фк.replace(/\.xlsx$/, "-правка.xlsx")], { e
         // Повторный перенос поверх рабочей базы: копия прежней, вторая вкладка перечитывает
         await н.reload(); await готова(н); await н.evaluate(async ид => { O.find(x => x.id === ид).примечание = "после переноса"; saveReg(REG_OBJ, O); await ХР.дождаться(); window.__старая = 1; }, было.ид);
         await q.evaluate(() => document.getElementById("перенесено").remove());
-        const н2 = await перенос(); await q.waitForSelector("#перенесено", { timeout: 40000 }); await н2.waitForTimeout(500); await готова(н2); await готова(н); все.push(н2);
-        const пов = await Promise.all([н, н2].map(p => p.evaluate(ид => ({ п: O.find(x => x.id === ид).примечание, старая: !!window.__старая }), было.ид)));
+        const н2 = await перенос(); await q.waitForSelector("#перенесено", { timeout: 40000 }); await н2.waitForTimeout(500); await готова(н2); все.push(н2);
+        const пов = await н2.evaluate(ид => O.find(x => x.id === ид).примечание, было.ид), ждёт = await н.evaluate(() => (document.getElementById("вкладка") || {}).textContent || "");
         const коп = fs.readdirSync(пк).filter(x => /^Копия перед переносом/.test(x));
-        да(пов.every(x => x.п === "до переноса" && !x.старая) && /будут ЗАМЕНЕНЫ/.test(н2.диалоги.join()) && коп.length === 1 && /после переноса/.test(fs.readFileSync(path.join(пк, коп[0]), "utf8")), "перенос поверх рабочей базы: предупреждает, прежнюю сохраняет копией, другая вкладка перечитывает базу", JSON.stringify([пов, коп, н2.диалоги]));
+        да(пов === "до переноса" && /можно закрыть/.test(ждёт) && /будут ЗАМЕНЕНЫ/.test(н2.диалоги.join()) && коп.length === 1 && /после переноса/.test(fs.readFileSync(path.join(пк, коп[0]), "utf8")), "перенос поверх рабочей базы: предупреждает, прежнюю сохраняет копией, другая вкладка базу уступает", JSON.stringify([пов, ждёт, коп, н2.диалоги]));
         да(fs.readFileSync(path.join(пк, "браузер.txt"), "utf8") === "chrome", "запомнен браузер, в котором лежат записи");
 
         // Новый компьютер: мастер подсказывает перенос
@@ -6828,6 +6829,62 @@ wb.save(sys.argv[2])`, фк, фк.replace(/\.xlsx$/, "-правка.xlsx")], { e
         q.диалоги.length = 0; await q.evaluate(() => перенестиВПомощник());
         да(/Помощник не ответил, записи не перенесены/.test(q.диалоги.join()) && await q.evaluate(() => !document.getElementById("перенесено") && !ХР.getItem(REG_В_ПОМОЩНИК)), "помощник не запущен: записи не переносятся, программа говорит, что запустить", q.диалоги.join(" | "));
       } finally { await пм.остановить(); fs.rmSync(ф, { recursive: true, force: true }); fs.rmSync(пк, { recursive: true, force: true }); }
+    }
+
+    раздел("82. Одна вкладка, обмен между новым и прежним запуском");
+    {
+      const c = await b.newContext({ viewport: { width: 1400, height: 900 } }), текст = p => p.evaluate(() => (document.getElementById("вкладка") || {}).textContent || "");
+      const вкл = async () => { const p = await c.newPage(); p.ошибки = []; p.диалоги = []; p.держать = false; все.push(p); p.on("pageerror", e => p.ошибки.push(e.message));
+        p.on("dialog", d => { p.диалоги.push(d.message()); if(p.держать) p.окно = d; else d.accept().catch(() => {}); }); await p.goto(ПРОГРАММА); return p; };
+      const готова = p => p.waitForFunction(() => window.ЛНК_ГОТОВ && !document.getElementById("вкладка"), null, { timeout: 30000 }), экран = (p, т) => p.waitForFunction(т => ((document.getElementById("вкладка") || {}).textContent || "").includes(т), т, { timeout: 30000 });
+      const правка = (p, н, т) => p.evaluate(([н, т]) => { live(O)[н].примечание = т; saveReg(REG_OBJ, O); }, [н, т]), прим = p => p.evaluate(() => live(O).slice(0, 4).map(x => x.примечание || "").join());
+      const а = await вкл(); await готова(а); await а.evaluate(() => { saveWS({ код: "М1" }); return ХР.дождаться(); }); await правка(а, 0, "один");
+      const в = await вкл(); await готова(в); await экран(а, "можно закрыть"); await правка(в, 1, "два");
+      await а.click("#вкладка button"); await готова(а); await экран(в, "можно закрыть");
+      да(await прим(а) === "один,два,,", "вторая вкладка забирает работу у первой и обратно, правки обеих целы", await прим(а));
+      // Несохранённая форма: прежняя не уступает; закрыли её — новая открылась сама
+      await а.evaluate(() => { editReg("obj", String(live(O)[2].id)); _несохранено = true; });
+      const г = await вкл(); await экран(г, "несохранённая форма"); const ф = await а.evaluate(() => _несохранено && !!window.ЛНК_ГОТОВ && !document.getElementById("вкладка"));
+      const рано = await г.evaluate(() => !!window.ЛНК_ГОТОВ); await а.close(); await готова(г);
+      да(ф && !рано && await прим(г) === "один,два,,", "в первой несохранённая форма: она цела, вторая ждёт и открывается сама, когда первую закрыли", JSON.stringify([ф, рано]));
+      // Аварийное закрытие
+      const cdp = await c.newCDPSession(г); cdp.send("Page.crash").catch(() => {}); await new Promise(р => г.once("crash", р)); const д = await вкл(); await готова(д);
+      да(await прим(д) === "один,два,,", "вкладка упала: программа открывается сразу, записи целы");
+      // Зависшая: ждёт ответа в окне, а потом пишет старое
+      await д.evaluate(() => ХР.дождаться()); await д.waitForTimeout(1500);
+      д.держать = true; д.evaluate(() => { confirm("висит"); live(O)[3].примечание = "СТАРОЕ"; saveReg(REG_OBJ, O); }).catch(() => {}); await new Promise(р => setTimeout(р, 300));
+      const е = await вкл(); await экран(е, "не отвечает"); await е.click("#вкладка button"); await готова(е); await правка(е, 3, "новое"); await е.evaluate(() => ХР.дождаться());
+      д.держать = false; await д.окно.accept(); await экран(д, "можно закрыть"); await перезагрузить(е);
+      да(await прим(е) === "один,два,,новое", "вкладка зависла: базу забирает кнопка, ожившая вкладка старое поверх не пишет", await прим(е));
+      // Зависла посреди записи: браузер не отдаёт базу, пока вкладку не закроют
+      е.держать = true; е.evaluate(() => { saveReg(REG_OBJ, O); return new Promise(р => { const т = indexedDB.open("lnk_data"); т.onsuccess = () => { т.result.transaction("kv", "readwrite").objectStore("kv").put("1", "проба"); confirm("висит"); р(); }; }); }).catch(() => {}); await new Promise(р => setTimeout(р, 500));
+      const ж = await вкл(); await экран(ж, "не отвечает"); await ж.click("#вкладка button"); await экран(ж, "держит записи"); е.окно = null; await е.close(); await готова(ж);
+      да(await прим(ж) === "один,два,,новое", "вкладка зависла посреди записи: программа говорит закрыть её и потом открывается сама", await прим(ж));
+      await c.close();
+
+      // Места переводят по очереди: М1 через помощник, М2 — двойным щелчком (PREZHNYAYA=путь — прежняя версия программы)
+      const пм = require("./помощник_для_проверки.js"), фл = fs.mkdtempSync(path.join(os.tmpdir(), "lnk-флешка-")), пк = fs.mkdtempSync(path.join(os.tmpdir(), "lnk-пк-"));
+      for (const имя of ["ЛНК.html", "lnk-pomoshnik.ps1"]) fs.copyFileSync(path.join(КОРЕНЬ, "Приложение", имя), path.join(фл, имя));
+      await пм.запустить(фл, пк);
+      try {
+        const нк = await b.newContext(), н = await нк.newPage(); н.ошибки = []; н.диалоги = []; все.push(н); н.on("pageerror", e => н.ошибки.push(e.message)); н.on("dialog", d => { н.диалоги.push(d.message()); d.accept(d.type() === "prompt" ? d.defaultValue() : undefined); });
+        await н.goto(пм.БАЗА); await готова(н); const пр = await нк.browser().newContext(), п = await пр.newPage(); п.ошибки = []; п.диалоги = []; все.push(п); п.on("pageerror", e => п.ошибки.push(e.message)); п.on("dialog", d => { п.диалоги.push(d.message()); d.accept(d.type() === "prompt" ? d.defaultValue() : undefined); });
+        await п.goto(process.env.PREZHNYAYA ? "file://" + process.env.PREZHNYAYA : ПРОГРАММА); await п.waitForFunction(() => window.ЛНК_ГОТОВ); await п.evaluate(() => { saveWS({ код: "М2" }); return ХР.дождаться(); }); await н.evaluate(() => { saveWS({ код: "М1" }); return ХР.дождаться(); });
+        const ФС82 = fs.readFileSync(__filename, "utf8").match(/const ФС = `([\s\S]*?)`;/)[1]; await п.evaluate(ФС82);
+        await п.evaluate(() => { window.__идб = {}; const ч = идбЧтение; window.идбЗапись = async (к, з) => { __идб[к] = з; return true; }; window.идбЧтение = async к => к in __идб ? __идб[к] : ч(к); window.перезагрузитьПрограмму = () => {}; });
+        // Флешка для М2 — та же папка: файлы переносятся туда и обратно
+        const читать = (d, с = {}) => { for (const x of fs.readdirSync(d, { withFileTypes: true })) { if (/\.(html|ps1|sha256)$/.test(x.name)) continue; const q = path.join(d, x.name); с[x.name] = x.isDirectory() ? читать(q) : { ф: [...fs.readFileSync(q)] }; } return с; };
+        const уМ2 = async (пр) => { const сн = await п.evaluate(async ([сн, пр]) => { const ф = фс.развернуть("E", сн); _рабФлКорень = null; __идб["рабочаяФлешка"] = ф; window.showDirectoryPicker = async () => ф;
+            if (пр) { const о = live(O)[пр[0]]; о.примечание = пр[1]; о.изменено = new Date().toISOString(); о.место = "М2"; saveReg(REG_OBJ, O); }
+            await обновитьВсё(); await ХР.дождаться(); return фс.снимок(ф); }, [читать(фл), пр]);
+          const класть = (d, с) => { for (const к of Object.keys(с)) { const q = path.join(d, к); if (с[к].ф) fs.writeFileSync(q, Buffer.from(с[к].ф)); else { fs.mkdirSync(q, { recursive: true }); класть(q, с[к]); } } }; класть(фл, сн); };
+        const уМ1 = пр => н.evaluate(async пр => { if (пр) { const о = live(O)[пр[0]]; о.примечание = пр[1]; о.изменено = new Date().toISOString(); о.место = "М1"; saveReg(REG_OBJ, O); } await обновитьВсё(); await ХР.дождаться(); }, пр);
+        const вид = p => p.evaluate(() => [live(O)[0].примечание || "", live(O)[1].примечание || ""].join());
+        await уМ1([0, "с нового"]); await уМ2([1, "с прежнего"]); await уМ1(); const и = [await вид(н), await вид(п), await п.evaluate(() => DB.версия), await н.evaluate(() => DB.версия)];
+        await уМ2(); await уМ1();
+        да(и[0] === "с нового,с прежнего" && и[1] === "с нового,с прежнего" && await вид(н) === и[0] && await вид(п) === и[1], "обмен через флешку между местом через помощник и местом с прежним запуском идёт в обе стороны", JSON.stringify([и, н.диалоги, п.диалоги].map(x => JSON.stringify(x).slice(0, 700))));
+        console.log("  обмен проверен между версиями", и[3], "(помощник) и", и[2]);
+      } finally { await пм.остановить(); fs.rmSync(фл, { recursive: true, force: true }); fs.rmSync(пк, { recursive: true, force: true }); }
     }
 
     раздел("Ошибки на страницах");

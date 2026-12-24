@@ -162,7 +162,7 @@ let _историяВключена=false;
 function записатьИсторию(key,arr){
   if(!_историяВключена) return;
   const с=_снимки[key];
-  if(!с || key===REG_КОНФЛ) return;          // снимка нет — идёт начальная загрузка
+  if(!с || key===REG_КОНФЛ || key===REG_ЗАГР) return;   // снимка нет — идёт начальная загрузка
   const Н=ист(); let было=false;
   const обрез=v=>{ v=String(v); return v.length>ИСТ_ДЛИНА?v.slice(0,ИСТ_ДЛИНА)+"…":v; };
   (arr||[]).forEach(r=>{
@@ -266,6 +266,7 @@ function значениеИст(key,путь,v){
   const f=полеИст(key,путь.split(".")[0]);
   if(f && f.type==="podr"){ const x=найтиПоИд(ПОДР,v); if(x) return esc(x.наименование); }
   if(f && f.type==="ref" && f.ref){ const x=найтиПоИд(f.ref()||[],v); if(x) return esc(x[f.refName]||v); }
+  if(f && f.type==="виды"){ try{ return esc(JSON.parse(v).map(x=>(x.вид?x.вид+": ":"")+x.т).join("; ")); }catch(e){} }   // обрезанное — как есть
   if(/^\d{4}-\d{2}-\d{2}$/.test(v)) return ru(v);
   return esc(v);
 }
@@ -275,13 +276,15 @@ function блокИстории(key,id,отбор){
   let сп=ист()[key+"|"+id]||[];
   if(отбор) сп=сп.map(е=>Object.assign({},е,{поля:(е.поля||[]).filter(п=>отбор(п[0]))}))
     .filter(е=>е.новая||е.удалена||е.возвращена||е.поля.length);
+  const изExcel=правкиИзExcel();
   const строки=сп.map(е=>{
+    const файл=изExcel.get(key+"|"+id+"|"+е.когда);
     const когда=ru(мигМестн(String(е.когда)).slice(0,10))+" "+мигМестн(String(е.когда)).slice(11,16);
     const что=е.новая?"<i>запись заведена</i>":
       [е.удалена?"<i>запись удалена</i>":"", е.возвращена?"<i>запись возвращена</i>":""]
         .concat((е.поля||[]).map(([k,x,y])=>`<b>${esc(подписьИст(key,k))}</b>: ${значениеИст(key,k,x)} → ${значениеИст(key,k,y)}`))
         .filter(Boolean).join("<br>");
-    return `<tr><td style="white-space:nowrap">${esc(когда)}</td><td>${esc(е.место||"—")}${е.кто?"<br>"+esc(е.кто):""}</td><td>${что}</td></tr>`;
+    return `<tr><td style="white-space:nowrap">${esc(когда)}</td><td>${esc(е.место||"—")}${е.кто?"<br>"+esc(е.кто):""}${файл?`<br><span class="pill" title="${esc(файл)}">из Excel</span>`:""}</td><td>${что}</td></tr>`;
   }).join("");
   return `<details class="история noprint" style="margin-top:12px"><summary>История правок (${сп.length})</summary>
     ${сп.length?`<table class="mtab" style="margin-top:6px"><thead><tr><th>Когда</th><th>Место, кто</th><th>Что изменилось</th></tr></thead>
@@ -311,10 +314,12 @@ function отменаСохранить(о){
   catch(e){ toast("Не хватило памяти запомнить состояние для отмены — эту загрузку отменить будет нельзя"); }
   обновитьКнопкуОтмены();
 }
-function отменаНачать(описание, ключи){
+// изExcel — загрузка файла Excel: попадёт ещё и в журнал загрузок (15а)
+function отменаНачать(описание, ключи, изExcel){
   const до={};
   ключи.forEach(k=>{ const м={}; (реестрПоКлючу(k)||[]).forEach(r=>{ if(r && r.id!=null) м[String(r.id)]=JSON.stringify(r); }); до[k]=м; });
-  _отменаПодг={описание, ключи, до, вид:curView};
+  _отменаПодг={описание, ключи, до, вид:curView, изExcel:!!изExcel, файл:изExcel?_файлExcel:""};
+  _файлExcel="";
 }
 function отменаЗавершить(){
   const п=_отменаПодг; _отменаПодг=null; if(!п) return;
@@ -330,7 +335,8 @@ function отменаЗавершить(){
     if(старые.length||новые.length) части.push({k, старые, новые, после});
   });
   if(!части.length) return;
-  отменаСохранить({описание:п.описание, вид:curView, когда:new Date().toISOString(), место:getWS().код, части});
+  const загрузка=п.изExcel?записатьЗагрузку(п.описание, п.файл, части):"";
+  отменаСохранить({описание:п.описание, загрузка, вид:curView, когда:new Date().toISOString(), место:getWS().код, части});
 }
 function отменаСчёт(о){ return о.части.reduce((n,ч)=>n+ч.старые.length+ч.новые.length,0); }
 function обновитьКнопкуОтмены(){
@@ -375,6 +381,7 @@ function отменитьПоследнее(){
     if(ч.k===REG_SI && синхронизироватьЧасти()) saveReg(REG_SI,S);
     if(ч.k===REG_OBJ) rebuildObjIndex();
   });
+  if(сделано) загрузкаОтменена(о.загрузка);
   отменаСохранить(null);
   setChrome();
   switchView(ВИДЫ_С_ФОРМОЙ.indexOf(curView)>=0?(о.вид||"dash"):curView);

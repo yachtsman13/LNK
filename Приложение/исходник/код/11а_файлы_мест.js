@@ -308,6 +308,7 @@ function файлыДляВыгрузки(все){
   return из;
 }
 async function выбратьФлешку(запись){
+  if(ПОМОЩНИК) return ПОМОЩНИК.корень;
   try{ return await window.showDirectoryPicker({mode:запись?"readwrite":"read", id:"lnk-obmen"}); }
   catch(e){ if(e.name!=="AbortError") toast("Не удалось выбрать папку: "+e.name+(e.name==="SecurityError"?" — нажмите кнопку ещё раз":"")); return null; }
 }

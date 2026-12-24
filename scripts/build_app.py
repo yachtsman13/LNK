@@ -16,9 +16,10 @@
 для автоматической проверки целостности при переносе и обновлении.
 
 Запуск:  python3 scripts/export_json.py && python3 scripts/build_app.py
-Итог:    Приложение/ЛНК.html и Приложение/ЛНК.html.sha256
+Итог:    Приложение/ЛНК.html, Приложение/ЛНК.html.sha256 и
+         Приложение/LNK-na-fleshku.zip — всё, что кладётся на флешку, одним архивом
 """
-import io, os, sys, hashlib
+import io, os, re, sys, hashlib, zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ИСХОДНИК = os.path.join(ROOT, "Приложение", "исходник")
@@ -27,6 +28,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ППР = os.path.join(ROOT, "Приложение", "ппр.json")
 ПГ = os.path.join(ROOT, "Приложение", "планы.json")
 ИТОГ = os.path.join(ROOT, "Приложение", "ЛНК.html")
+АРХИВ = os.path.join(ROOT, "Приложение", "LNK-na-fleshku.zip")
+НА_ФЛЕШКУ = ["ЛНК.html", "ЛНК.html.sha256", "Запустить ЛНК.cmd", "lnk-pomoshnik.ps1"]
 МЕТКА = "/*ДАННЫЕ*/"
 МЕТКА_ППР = "/*ППР*/"
 МЕТКА_ПГ = "/*ПГ*/"
@@ -122,6 +125,14 @@ def main():
     if внешние:
         raise SystemExit("В сборке есть внешние ссылки — офлайн не откроется: %s" % внешние[:3])
 
+    # Время в архиве — дата сборки, чтобы одинаковая сборка давала тот же файл.
+    with io.open(ДАННЫЕ, encoding="utf-8") as f:
+        дата = re.search(r'"собрано"\s*:\s*"(\d{4})-(\d\d)-(\d\d)', f.read())
+    когда = (tuple(int(x) for x in дата.groups()) if дата else (2026, 1, 1)) + (12, 0, 0)
+    with zipfile.ZipFile(АРХИВ, "w", zipfile.ZIP_DEFLATED) as z:
+        for имя in НА_ФЛЕШКУ:
+            with open(os.path.join(ROOT, "Приложение", имя), "rb") as f:
+                z.writestr(zipfile.ZipInfo(имя, когда), f.read(), zipfile.ZIP_DEFLATED)
     print("Собрано: %s (%.0f КБ)" % (ИТОГ, os.path.getsize(ИТОГ) / 1024.0))
     print("  SHA-256: %s" % хеш)
     print("  внешних ссылок нет — откроется без сети")

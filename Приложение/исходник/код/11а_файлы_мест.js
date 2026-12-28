@@ -153,7 +153,9 @@ async function сверитьФайлы(h){
   _сверкаИдёт=(async()=>{
     const было=файлыМеста(), пути=путиСсылок(), ф={};
     let заведено=0;
-    for(const id of Object.keys(пути)){
+    const все=Object.keys(пути); let i=0;
+    for(const id of все){
+      ходДоля(i++, все.length);
       const с=await сведенияФайла(h, пути[id], было.ф[id]);
       // «был» — файл раньше лежал здесь по этому пути (см. вернутьПотерянные, 11б)
       const б=было.ф[id]; if(!с.есть && б && (б.есть || б.был)) с.был=true;
@@ -384,7 +386,9 @@ async function взятьФайлы(h, ист, откуда){
   const нужны=Object.keys(пути).filter(id=>{ const ст=состояниеФайла(пути[id]); return ст==="нет"||ст==="не тот"; });
   if(!пф){ нужны.forEach(id=>р.нетНаФлешке.push(пути[id])); return р; }
   const метка=отметкаВремениПапки();
+  let i=0;
   for(const id of нужны){
+    ходДоля(i++, нужны.length);
     const путь=пути[id], з=ФАЙЛЫ.find(x=>x.id===id && !x.удалено);
     let ф;
     try{ ф=await (await файлИзПапкиДок(пф, путь)).getFile(); }catch(e){ р.нетНаФлешке.push(путь); continue; }

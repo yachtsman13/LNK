@@ -41,6 +41,7 @@
 //  28. закрытый год журнала (закрывает, открывает и разрешает правку только начальник): правка только с подтверждением, во всех путях; обмен и копия.
 //  27. дата в фильтре журнала вводится с клавиатуры целиком, журнал выдачи СИ.
 //  26. лист ознакомления — сокращённая должность, прогноз: позиции прошлых лет, подсветка года, тёмная тема.
+//  87. планы-графики считают объекты по «Количеству»; полоса выполнения «Обновить всё».
 //  86. контракты подразделений: свои даты на каждый год, прежние сроки карточки, сроки в готовности акта, Excel.
 //  85. журнал загрузок из Excel: кто, файл, было и стало, обмен, отмена.
 //  83. программа и документы на компьютере, флешка только для обмена.
@@ -7107,6 +7108,45 @@ wb.save(sys.argv[2])`, фк, фк.replace(/\.xlsx$/, "-правка.xlsx")], { e
       да(р4 && /окончание работ раньше начала/.test(q.диалоги[0]) && /за 2025 год записано несколько/.test(q.диалоги[0]), "окончание раньше начала и два контракта за год — вопрос до сохранения", JSON.stringify([р4, q.диалоги]));
       const шир = []; for (const ш of [1400, 820]) { await q.setViewportSize({ width: ш, height: 900 }); шир.push(await q.evaluate(() => { const к = document.getElementById("контракты"); return к.scrollWidth <= к.clientWidth + 1; })); }
       да(шир.every(Boolean), "строки контрактов помещаются в форму", JSON.stringify(шир));
+      await м.c.close();
+    }
+
+    раздел("87. Планы-графики: объекты по «Количеству»; полоса выполнения «Обновить всё»");
+    {
+      const м = await место(b, "М1"), q = м.p; все.push(q);
+      const р = await q.evaluate(() => { const о = {}, гр = найтиПоИд(ПГ, "ПГ-НК-2027");
+        const плитка = re => { const т = [...document.querySelectorAll("#main .tile")].find(x => re.test(x.querySelector(".l").textContent)); return т ? +т.querySelector(".n").textContent : null; };
+        const снимок = () => ({ поз: плитка(/^позиций/), об: плитка(/^объектов контроля/), раб: плитка(/^к контролю/), сд: плитка(/^выполнено/), ут: плитка(/^уточнён/),
+          мес: [...document.querySelectorAll(".пгтбл tfoot tr:first-child td.мес")].map(x => +x.textContent || 0) });
+        // Ждём то же, что дают сами строки, посчитанные здесь независимо
+        const ряды = ПГП.filter(п => !п.удалено && п.пг === гр.id), кол = п => parseInt(п.количество, 10) || 1;
+        о.жду = { об: ряды.reduce((n, п) => n + кол(п), 0), мес: Array.from({ length: 12 }, (_, i) => "2027-" + String(i + 1).padStart(2, "0")).map(ym => ряды.reduce((n, п) => n + (ym in п.месяцы ? кол(п) : 0), 0)) };
+        пгСост.граф = гр.id; switchView("pg"); о.нк = снимок();
+        // Отметка и уточнённый день на строке из трёх объектов
+        const п = ряды.find(x => x.количество === "3"), ym = Object.keys(п.месяцы)[0];
+        ПГО.push({ id: п.id + "|" + ym, поз: п.id, мес: ym, выполнено: ym + "-05" }); п.месяцы[ym] = ym + "-05"; renderПГ(); о.отм = снимок();
+        о.ед = ["", null, "3", "2 шт.", 4, "0"].map(к => единицПГ({ количество: к })).join();
+        пгСост.граф = "ПГ-ВД-2027"; renderПГ(); о.вд = снимок(); о.вдПоз = позицииГрафика("ПГ-ВД-2027").length; return о; });
+      да(р.нк.об === р.жду.об && р.нк.об > р.нк.поз && р.нк.мес.join() === р.жду.мес.join() && р.нк.раб === р.жду.мес.reduce((a, x) => a + x, 0), "НК: плитки и итог по месяцам складывают «Количество», а не строки", JSON.stringify(р));
+      да(р.отм.сд === р.нк.сд + 3 && р.отм.ут === р.нк.ут + 3, "выполнено и уточнён день: строка из трёх объектов — три", JSON.stringify([р.нк, р.отм]));
+      да(р.ед === "1,1,3,2,4,1" && р.вд.об === р.вдПоз, "количество не указано (ВД) — один объект", JSON.stringify([р.ед, р.вд.об, р.вдПоз]));
+
+      const ФС87 = fs.readFileSync(__filename, "utf8").match(/const ФС = `([\s\S]*?)`;/)[1]; await q.evaluate(ФС87);
+      const х = await q.evaluate(async () => { const о = { ряд: [], этапы: [] }, идб = {}, ч = идбЧтение;
+        window.идбЗапись = async (к, з) => { идб[к] = з; return true; }; window.идбЧтение = async к => к in идб ? идб[к] : ч(к); window.перезагрузитьПрограмму = () => {};
+        const ф = фс.папка("E"), дк = фс.папка("Док"); _папкаДок = дк; await фс.положить(ф, имяФайлаПрограммы(), '<!DOCTYPE html>\n<html><head><meta name="lnk-version" content="' + DB.версия + '" data-built="x"></head></html>');
+        live(S).slice(0, 5).forEach((с, i) => { с.файл_поверки = "Свои/П" + i + ".pdf"; }); for (let i = 0; i < 5; i++) await фс.положить(дк, "Свои/П" + i + ".pdf", "П" + i); saveReg(REG_SI, S);
+        window.showDirectoryPicker = async () => ф; const набл = new MutationObserver(() => { const э = document.getElementById("ходОбновления"); if (!э) return;
+          const п = +э.querySelector(".ходполоса").getAttribute("aria-valuenow"); if (о.ряд[о.ряд.length - 1] !== п) о.ряд.push(п); const т = э.querySelector(".ходтекст").textContent; if (о.этапы[о.этапы.length - 1] !== т) о.этапы.push(т); });
+        набл.observe(document.body, { childList: true, subtree: true, attributes: true });
+        const а = window.alert; window.alert = т => { if (/^Обновлено/.test(т)) { const э = document.getElementById("ходОбновления"); о.приОтчёте = э && э.querySelector(".ходпроц").textContent + э.querySelector(".ходполоса>div").style.width; } };
+        await перейтиНаФлешку(); о.после = !!document.getElementById("ходОбновления");
+        const зап = ф.д["ЛНК обмен"].д["Резервные копии"]; зап.getFileHandle = async () => { throw new DOMException("x", "NoModificationAllowedError"); };
+        о.сбой = ""; window.alert = т => { о.сбой = т + "|" + !!document.getElementById("ходОбновления"); }; const n = о.ряд.length; await обновитьВсё(); о.рядСбой = о.ряд.slice(n); о.послеСбоя = !!document.getElementById("ходОбновления");
+        window.alert = а; набл.disconnect(); return о; });
+      const рост = х.ряд.slice(0, х.ряд.indexOf(100) + 1);
+      да(рост.length > 8 && рост.every((x, i) => !i || x > рост[i - 1]) && х.этапы.length >= 8 && х.приОтчёте === "100 %100%" && !х.после, "полоса растёт от этапа к этапу, в отчёте — 100 %, потом окно убрано", JSON.stringify(х));
+      да(/^Обновление прервано[\s\S]*\|false$/.test(х.сбой) && !х.послеСбоя && х.рядСбой.indexOf(100) < 0, "сбой: полоса убрана и 100 % не показаны", JSON.stringify(х));
       await м.c.close();
     }
 
